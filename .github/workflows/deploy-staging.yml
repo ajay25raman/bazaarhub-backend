@@ -14,6 +14,11 @@ on:
         required: false
         default: "staging"
         type: string
+      inspect_only:
+        description: "Run read-only staging VPS diagnostics without deploying"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -50,7 +55,56 @@ jobs:
             echo "image_tag=sha-${COMMIT_SHA:0:7}" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Inspect Staging VPS Environment (Read-Only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_only }}
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          passphrase: ${{ secrets.STAGING_SSH_PASSPHRASE }}
+          port: ${{ secrets.STAGING_SSH_PORT || 22 }}
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            echo "=== HOST & USER ==="
+            id
+            if sudo -n true 2>/dev/null; then echo "sudo_nopasswd=true"; else echo "sudo_nopasswd=false"; fi
+            nproc
+            free -h
+            echo "=== PORTS ==="
+            ss -tulpn 2>/dev/null | grep -E '(:80 |:443 |:6379 |:8080 |:8081 )' || true
+            echo "=== BAZAARHUB DIRS ==="
+            ls -la /opt/bazaarhub /opt/bazaarhub/staging 2>&1 || true
+            ls -la /opt/bazaarhub/production 2>&1 || true
+            echo "=== DOCKER CONTAINERS ==="
+            docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+            echo "=== STAGING CONTAINER HEALTH & LOGS ==="
+            docker inspect bazaarhub-staging-backend --format '{{.State.Status}} health={{.State.Health.Status}} started={{.State.StartedAt}}' 2>&1 || true
+            docker logs --tail 80 bazaarhub-staging-backend 2>&1 | grep -viE '(PASSWORD|SECRET|TOKEN|API_KEY)=' || true
+            echo "=== INTERNAL ENDPOINTS ==="
+            curl -sS -w '\nHTTP:%{http_code}\n' http://127.0.0.1:8081/actuator/health || true
+            curl -sS -w '\nHTTP:%{http_code}\n' http://127.0.0.1:8081/api/v1/categories | head -c 500 || true
+            echo ""
+            echo "=== STAGING ENV KEYS ==="
+            if [[ -f /opt/bazaarhub/staging/.env ]]; then
+              grep -E '^[A-Za-z_][A-Za-z0-9_]*=' /opt/bazaarhub/staging/.env | cut -d= -f1 | sort
+              grep -E '^(SPRING_PROFILES_ACTIVE|RATE_LIMITING_ENABLED|RATE_LIMITING_TYPE|MANAGEMENT_HEALTH_REDIS_ENABLED|REDIS_HOST|REDIS_PORT)=' /opt/bazaarhub/staging/.env || true
+            fi
+            echo "=== NGINX & TLS ==="
+            ls -la /etc/nginx/sites-available /etc/nginx/sites-enabled /etc/nginx/conf.d 2>&1 || true
+            for f in /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf; do
+              if [[ -e "$f" ]]; then
+                echo "--- $f ---"
+                cat "$f"
+              fi
+            done
+            command -v certbot || echo "certbot_not_found"
+            sudo -n certbot certificates 2>&1 || certbot certificates 2>&1 || true
+            sudo -n ls -la /etc/letsencrypt/live/ 2>&1 || ls -la /etc/letsencrypt/live/ 2>&1 || true
+
       - name: Copy Compose and Health Scripts to Staging Server
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
@@ -64,6 +118,7 @@ jobs:
           overwrite: true
 
       - name: Prepare staging runtime configuration
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         id: staging-config
         env:
           STAGING_ENV_FILE: ${{ secrets.STAGING_ENV_FILE }}
@@ -84,6 +139,7 @@ jobs:
           printf 'encoded=%s\n' "${encoded}" >> "${GITHUB_OUTPUT}"
 
       - name: Execute Remote Deployment via SSH
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
           IMAGE_REPOSITORY: "ghcr.io/${{ github.repository }}"
@@ -160,6 +216,7 @@ jobs:
             echo "Deployment to Staging verified successfully."
 
       - name: Verify Public HTTPS API
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         env:
           URL: https://bazaarhub.edugaondev.com/api/v1/categories
         run: |
