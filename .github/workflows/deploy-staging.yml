@@ -63,6 +63,26 @@ jobs:
           strip_components: 2
           overwrite: true
 
+      - name: Prepare staging runtime configuration
+        id: staging-config
+        env:
+          STAGING_ENV_FILE: ${{ secrets.STAGING_ENV_FILE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${STAGING_ENV_FILE}" ]]; then
+            echo "::error::Missing staging environment secret STAGING_ENV_FILE"
+            exit 1
+          fi
+          for key in DB_HOST DB_NAME DB_USERNAME DB_PASSWORD JWT_SECRET; do
+            if ! grep -qE "^${key}=[^[:space:]]" <<< "${STAGING_ENV_FILE}"; then
+              echo "::error::STAGING_ENV_FILE requires a nonempty ${key}"
+              exit 1
+            fi
+          done
+          encoded=$(printf '%s\n' "${STAGING_ENV_FILE}" | base64 -w 0)
+          echo "::add-mask::${encoded}"
+          printf 'encoded=%s\n' "${encoded}" >> "${GITHUB_OUTPUT}"
+
       - name: Execute Remote Deployment via SSH
         uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
@@ -71,6 +91,7 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GHCR_PULL_TOKEN }}
           STAGING_APP_PORT: "8081"
+          STAGING_ENV_B64: ${{ steps.staging-config.outputs.encoded }}
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.STAGING_SSH_USER }}
@@ -78,12 +99,20 @@ jobs:
           passphrase: ${{ secrets.STAGING_SSH_PASSPHRASE }}
           port: ${{ secrets.STAGING_SSH_PORT || 22 }}
           command_timeout: 20m
-          envs: IMAGE_REPOSITORY,IMAGE_TAG,GHCR_USER,GHCR_TOKEN,STAGING_APP_PORT
+          envs: IMAGE_REPOSITORY,IMAGE_TAG,GHCR_USER,GHCR_TOKEN,STAGING_APP_PORT,STAGING_ENV_B64
           script: |
             set -euo pipefail
 
             DEPLOY_DIR="/opt/bazaarhub/staging"
             cd "${DEPLOY_DIR}"
+
+            umask 077
+            env_tmp=$(mktemp .env.XXXXXX)
+            trap 'rm -f -- "${env_tmp}"' EXIT
+            printf '%s' "${STAGING_ENV_B64}" | base64 --decode > "${env_tmp}"
+            unset STAGING_ENV_B64
+            test -s "${env_tmp}"
+            mv -f -- "${env_tmp}" .env
 
             echo "=========================================="
             echo "Starting BazaarHub Staging Deployment"
