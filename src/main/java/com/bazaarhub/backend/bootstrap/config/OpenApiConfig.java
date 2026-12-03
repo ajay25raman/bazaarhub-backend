@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,44 +21,42 @@ import java.util.List;
 @Configuration
 public class OpenApiConfig {
 
-    public static final String SECURITY_SCHEME_NAME = "bearerAuth";
+        public static final String SECURITY_SCHEME_NAME = "bearerAuth";
 
-    @Value("${server.port:8080}")
-    private String serverPort;
+        @Value("${server.port:8080}")
+        private String serverPort;
 
-    @Bean
-    public OpenAPI customOpenAPI() {
-        return new OpenAPI()
-                .info(new Info()
-                        .title("BazaarHub REST API")
-                        .description("Enterprise Multi-Vendor Marketplace Backend")
-                        .version("1.0.0")
-                        .contact(new Contact()
-                                .name("BazaarHub Engineering Team")
-                                .email("engineering@bazaarhub.com")
-                                .url("https://bazaarhub.com"))
-                        .license(new License()
-                                .name("Proprietary")
-                                .url("https://bazaarhub.com/license")))
-                .servers(List.of(
-                        new Server().url("http://localhost:" + serverPort).description("Local Development Server")
-                ))
-                .components(new Components()
-                        .addSecuritySchemes(SECURITY_SCHEME_NAME,
-                                new SecurityScheme()
-                                        .name(SECURITY_SCHEME_NAME)
-                                        .type(SecuritySchemeType.HTTP.toOpenApiScheme())
-                                        .scheme("bearer")
-                                        .bearerFormat("JWT")
-                                        .description("Provide a signed JWT Bearer access token to authorize requests. Format: Bearer <token>")
-                        ));
-    }
+        @Value("${app.public-url:}")
+        private String publicUrl;
 
-    private enum SecuritySchemeType {
-        HTTP;
+        @Bean
+        public OpenAPI customOpenAPI() {
+                List<Server> servers = new ArrayList<>();
+                if (publicUrl != null && !publicUrl.isBlank()) {
+                        servers.add(new Server().url(publicUrl).description("Production Server"));
+                }
+                servers.add(new Server().url("http://localhost:" + serverPort).description("Local Development Server"));
 
-        public SecurityScheme.Type toOpenApiScheme() {
-            return SecurityScheme.Type.HTTP;
+                return new OpenAPI()
+                                .info(new Info()
+                                                .title("BazaarHub REST API")
+                                                .description("Enterprise Multi-Vendor Marketplace Backend")
+                                                .version("1.0.0")
+                                                .contact(new Contact()
+                                                                .name("BazaarHub Engineering Team")
+                                                                .email("engineering@bazaarhub.com")
+                                                                .url("https://bazaarhub.com"))
+                                                .license(new License()
+                                                                .name("Proprietary")
+                                                                .url("https://bazaarhub.com/license")))
+                                .servers(servers)
+                                .components(new Components()
+                                                .addSecuritySchemes(SECURITY_SCHEME_NAME,
+                                                                new SecurityScheme()
+                                                                                .name(SECURITY_SCHEME_NAME)
+                                                                                .type(SecurityScheme.Type.HTTP)
+                                                                                .scheme("bearer")
+                                                                                .bearerFormat("JWT")
+                                                                                .description("Provide a signed JWT Bearer access token to authorize requests. Format: Bearer <token>")));
         }
-    }
 }

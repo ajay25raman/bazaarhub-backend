@@ -14,11 +14,6 @@ on:
         required: false
         default: "staging"
         type: string
-      inspect_only:
-        description: "Run read-only staging VPS diagnostics without deploying"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -55,56 +50,7 @@ jobs:
             echo "image_tag=sha-${COMMIT_SHA:0:7}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Inspect Staging VPS Environment (Read-Only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_only }}
-        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
-        with:
-          host: ${{ secrets.STAGING_SSH_HOST }}
-          username: ${{ secrets.STAGING_SSH_USER }}
-          key: ${{ secrets.STAGING_SSH_KEY }}
-          passphrase: ${{ secrets.STAGING_SSH_PASSPHRASE }}
-          port: ${{ secrets.STAGING_SSH_PORT || 22 }}
-          command_timeout: 5m
-          script: |
-            set -euo pipefail
-            echo "=== HOST & USER ==="
-            id
-            if sudo -n true 2>/dev/null; then echo "sudo_nopasswd=true"; else echo "sudo_nopasswd=false"; fi
-            nproc
-            free -h
-            echo "=== PORTS ==="
-            ss -tulpn 2>/dev/null | grep -E '(:80 |:443 |:6379 |:8080 |:8081 )' || true
-            echo "=== BAZAARHUB DIRS ==="
-            ls -la /opt/bazaarhub /opt/bazaarhub/staging 2>&1 || true
-            ls -la /opt/bazaarhub/production 2>&1 || true
-            echo "=== DOCKER CONTAINERS ==="
-            docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
-            echo "=== STAGING CONTAINER HEALTH & LOGS ==="
-            docker inspect bazaarhub-staging-backend --format '{{.State.Status}} health={{.State.Health.Status}} started={{.State.StartedAt}}' 2>&1 || true
-            docker logs --tail 80 bazaarhub-staging-backend 2>&1 | grep -viE '(PASSWORD|SECRET|TOKEN|API_KEY)=' || true
-            echo "=== INTERNAL ENDPOINTS ==="
-            curl -sS -w '\nHTTP:%{http_code}\n' http://127.0.0.1:8081/actuator/health || true
-            curl -sS -w '\nHTTP:%{http_code}\n' http://127.0.0.1:8081/api/v1/categories | head -c 500 || true
-            echo ""
-            echo "=== STAGING ENV KEYS ==="
-            if [[ -f /opt/bazaarhub/staging/.env ]]; then
-              grep -E '^[A-Za-z_][A-Za-z0-9_]*=' /opt/bazaarhub/staging/.env | cut -d= -f1 | sort
-              grep -E '^(SPRING_PROFILES_ACTIVE|RATE_LIMITING_ENABLED|RATE_LIMITING_TYPE|MANAGEMENT_HEALTH_REDIS_ENABLED|REDIS_HOST|REDIS_PORT)=' /opt/bazaarhub/staging/.env || true
-            fi
-            echo "=== NGINX & TLS ==="
-            ls -la /etc/nginx/sites-available /etc/nginx/sites-enabled /etc/nginx/conf.d 2>&1 || true
-            for f in /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf; do
-              if [[ -e "$f" ]]; then
-                echo "--- $f ---"
-                cat "$f"
-              fi
-            done
-            command -v certbot || echo "certbot_not_found"
-            sudo -n certbot certificates 2>&1 || certbot certificates 2>&1 || true
-            sudo -n ls -la /etc/letsencrypt/live/ 2>&1 || ls -la /etc/letsencrypt/live/ 2>&1 || true
-
       - name: Copy Compose and Health Scripts to Staging Server
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
@@ -118,7 +64,6 @@ jobs:
           overwrite: true
 
       - name: Prepare staging runtime configuration
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         id: staging-config
         env:
           STAGING_ENV_FILE: ${{ secrets.STAGING_ENV_FILE }}
@@ -128,18 +73,18 @@ jobs:
             echo "::error::Missing staging environment secret STAGING_ENV_FILE"
             exit 1
           fi
+          normalized_env=$(printf '%s\n' "${STAGING_ENV_FILE}" | tr -d '\r')
           for key in DB_HOST DB_NAME DB_USERNAME DB_PASSWORD JWT_SECRET; do
-            if ! grep -qE "^${key}=[^[:space:]]" <<< "${STAGING_ENV_FILE}"; then
+            if ! grep -qE "^[[:space:]]*${key}=[^[:space:]]" <<< "${normalized_env}"; then
               echo "::error::STAGING_ENV_FILE requires a nonempty ${key}"
               exit 1
             fi
           done
-          encoded=$(printf '%s\n' "${STAGING_ENV_FILE}" | base64 -w 0)
+          encoded=$(printf '%s\n' "${normalized_env}" | base64 -w 0)
           echo "::add-mask::${encoded}"
           printf 'encoded=%s\n' "${encoded}" >> "${GITHUB_OUTPUT}"
 
       - name: Execute Remote Deployment via SSH
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         env:
           IMAGE_REPOSITORY: "ghcr.io/${{ github.repository }}"
@@ -147,6 +92,7 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GHCR_PULL_TOKEN }}
           STAGING_APP_PORT: "8081"
+          STAGING_DOMAIN: "bazaarhub.edugaondev.com"
           STAGING_ENV_B64: ${{ steps.staging-config.outputs.encoded }}
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
@@ -155,7 +101,7 @@ jobs:
           passphrase: ${{ secrets.STAGING_SSH_PASSPHRASE }}
           port: ${{ secrets.STAGING_SSH_PORT || 22 }}
           command_timeout: 20m
-          envs: IMAGE_REPOSITORY,IMAGE_TAG,GHCR_USER,GHCR_TOKEN,STAGING_APP_PORT,STAGING_ENV_B64
+          envs: IMAGE_REPOSITORY,IMAGE_TAG,GHCR_USER,GHCR_TOKEN,STAGING_APP_PORT,STAGING_DOMAIN,STAGING_ENV_B64
           script: |
             set -euo pipefail
 
@@ -199,7 +145,7 @@ jobs:
 
             # Health verification
             export HEALTH_URL="http://127.0.0.1:${STAGING_APP_PORT}/actuator/health"
-            export MAX_ATTEMPTS=96
+            export MAX_ATTEMPTS=120
             export SLEEP_SECONDS=5
 
             if ! ./health-check.sh "${HEALTH_URL}"; then
@@ -212,18 +158,121 @@ jobs:
               exit 1
             fi
 
+            health_payload=$(curl -fsS --max-time 10 "${HEALTH_URL}")
+            echo "Internal Actuator health response: ${health_payload}"
+            if ! grep -q '"status"[[:space:]]*:[[:space:]]*"UP"' <<< "${health_payload}"; then
+              echo "Actuator health payload did not report status UP." >&2
+              exit 1
+            fi
+
+            # Provision isolated Nginx vhost and Let's Encrypt TLS for staging domain only
+            NGINX_CONF="/etc/nginx/conf.d/${STAGING_DOMAIN}.conf"
+            CERT_DIR="/etc/letsencrypt/live/${STAGING_DOMAIN}"
+
+            write_http_nginx_conf() {
+              local tmp_conf
+              tmp_conf=$(mktemp /tmp/bazaarhub-nginx.XXXXXX)
+              printf '%s\n' \
+                "server {" \
+                "    listen 80;" \
+                "    server_name ${STAGING_DOMAIN};" \
+                "" \
+                "    location / {" \
+                "        proxy_pass http://127.0.0.1:${STAGING_APP_PORT};" \
+                "        proxy_http_version 1.1;" \
+                "" \
+                "        proxy_set_header Host \$host;" \
+                "        proxy_set_header X-Real-IP \$remote_addr;" \
+                "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+                "        proxy_set_header X-Forwarded-Proto \$scheme;" \
+                "" \
+                "        proxy_connect_timeout 60s;" \
+                "        proxy_send_timeout 60s;" \
+                "        proxy_read_timeout 60s;" \
+                "    }" \
+                "}" > "${tmp_conf}"
+              chmod 0644 "${tmp_conf}"
+              mv -f -- "${tmp_conf}" "${NGINX_CONF}"
+            }
+
+            write_https_nginx_conf() {
+              local tmp_conf
+              tmp_conf=$(mktemp /tmp/bazaarhub-nginx.XXXXXX)
+              printf '%s\n' \
+                "server {" \
+                "    listen 80;" \
+                "    server_name ${STAGING_DOMAIN};" \
+                "    return 301 https://\$host\$request_uri;" \
+                "}" \
+                "" \
+                "server {" \
+                "    listen 443 ssl;" \
+                "    server_name ${STAGING_DOMAIN};" \
+                "" \
+                "    ssl_certificate ${CERT_DIR}/fullchain.pem;" \
+                "    ssl_certificate_key ${CERT_DIR}/privkey.pem;" > "${tmp_conf}"
+              if [[ -f /etc/letsencrypt/options-ssl-nginx.conf ]]; then
+                printf '%s\n' "    include /etc/letsencrypt/options-ssl-nginx.conf;" >> "${tmp_conf}"
+              fi
+              if [[ -f /etc/letsencrypt/ssl-dhparams.pem ]]; then
+                printf '%s\n' "    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;" >> "${tmp_conf}"
+              fi
+              printf '%s\n' \
+                "" \
+                "    location / {" \
+                "        proxy_pass http://127.0.0.1:${STAGING_APP_PORT};" \
+                "        proxy_http_version 1.1;" \
+                "" \
+                "        proxy_set_header Host \$host;" \
+                "        proxy_set_header X-Real-IP \$remote_addr;" \
+                "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;" \
+                "        proxy_set_header X-Forwarded-Proto \$scheme;" \
+                "" \
+                "        proxy_connect_timeout 60s;" \
+                "        proxy_send_timeout 60s;" \
+                "        proxy_read_timeout 60s;" \
+                "    }" \
+                "}" >> "${tmp_conf}"
+              chmod 0644 "${tmp_conf}"
+              mv -f -- "${tmp_conf}" "${NGINX_CONF}"
+            }
+
+            if [[ ! -s "${CERT_DIR}/fullchain.pem" || ! -s "${CERT_DIR}/privkey.pem" ]]; then
+              echo "Provisioning initial Nginx HTTP config and Let's Encrypt TLS certificate for ${STAGING_DOMAIN}..."
+              write_http_nginx_conf
+              nginx -t
+              systemctl reload nginx
+              certbot --nginx --non-interactive --agree-tos --redirect -d "${STAGING_DOMAIN}" \
+                || certbot --nginx --non-interactive --agree-tos --register-unsafely-without-email --redirect -d "${STAGING_DOMAIN}"
+            elif [[ ! -f "${NGINX_CONF}" ]] || ! grep -q "proxy_pass http://127.0.0.1:${STAGING_APP_PORT};" "${NGINX_CONF}" || ! grep -q "ssl_certificate ${CERT_DIR}/fullchain.pem;" "${NGINX_CONF}"; then
+              echo "Updating Nginx HTTPS configuration for ${STAGING_DOMAIN}..."
+              write_https_nginx_conf
+              nginx -t
+              systemctl reload nginx
+            else
+              echo "Verified existing Nginx and TLS configuration for ${STAGING_DOMAIN}."
+              nginx -t
+            fi
+
             echo "${IMAGE_TAG}" > .current_image
             echo "Deployment to Staging verified successfully."
 
       - name: Verify Public HTTPS API
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_only) }}
         env:
           URL: https://bazaarhub.edugaondev.com/api/v1/categories
         run: |
           set -euo pipefail
+          tmp_body=$(mktemp)
+          trap 'rm -f -- "${tmp_body}"' EXIT
           status=$(curl --silent --show-error --max-time 15 \
-            --output /dev/null --write-out '%{http_code}' "${URL}")
+            --output "${tmp_body}" --write-out '%{http_code}' "${URL}")
           if [[ "${status}" != "200" ]]; then
             echo "Expected HTTP 200 from ${URL}, got ${status}." >&2
             exit 1
           fi
+          if ! jq -e '.success == true' "${tmp_body}" >/dev/null; then
+            echo "Expected valid JSON with success=true from ${URL}." >&2
+            cat "${tmp_body}" >&2
+            exit 1
+          fi
+          echo "Verified ${URL} returned HTTP 200 with valid JSON and valid TLS."
