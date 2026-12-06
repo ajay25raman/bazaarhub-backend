@@ -24,15 +24,25 @@ public final class SearchProductMapper {
         if (entity == null) {
             return null;
         }
+        return toSearchResult(entity, entity.getImages(), entity.getVariants(), inStock);
+    }
+
+    public static ProductSearchResultDto toSearchResult(ProductEntity entity,
+                                                        List<ProductImageEntity> images,
+                                                        List<ProductVariantEntity> variants,
+                                                        boolean inStock) {
+        if (entity == null) {
+            return null;
+        }
 
         // 1. Resolve Primary Image URL
         String primaryImageUrl = null;
-        if (entity.getImages() != null && !entity.getImages().isEmpty()) {
-            primaryImageUrl = entity.getImages().stream()
+        if (images != null && !images.isEmpty()) {
+            primaryImageUrl = images.stream()
                     .filter(ProductImageEntity::isPrimary)
                     .findFirst()
                     .map(ProductImageEntity::getImageUrl)
-                    .orElseGet(() -> entity.getImages().get(0).getImageUrl());
+                    .orElseGet(() -> images.get(0).getImageUrl());
         }
 
         // 2. Compute Price Boundaries across active variants
@@ -40,8 +50,8 @@ public final class SearchProductMapper {
         BigDecimal maxPrice = null;
         int activeVariantCount = 0;
 
-        if (entity.getVariants() != null && !entity.getVariants().isEmpty()) {
-            List<ProductVariantEntity> activeVariants = entity.getVariants().stream()
+        if (variants != null && !variants.isEmpty()) {
+            List<ProductVariantEntity> activeVariants = variants.stream()
                     .filter(v -> v.getStatus() == CatalogStatus.ACTIVE)
                     .toList();
 

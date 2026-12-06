@@ -177,6 +177,14 @@ public final class OrderMapper {
             }
         }
 
+        return toOrderSummaryResponse(entity, totalItems, sellerOrdersCount);
+    }
+
+    public static OrderSummaryResponse toOrderSummaryResponse(OrderEntity entity, int totalItems, int sellerOrdersCount) {
+        if (entity == null) {
+            return null;
+        }
+
         return OrderSummaryResponse.builder()
                 .id(entity.getId())
                 .orderNumber(entity.getOrderNumber())

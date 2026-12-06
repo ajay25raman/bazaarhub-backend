@@ -18,6 +18,9 @@ public interface SpringDataOrderItemRepository extends JpaRepository<OrderItemEn
 
     List<OrderItemEntity> findBySellerOrderIdIn(Collection<Long> sellerOrderIds);
 
+    @Query("SELECT oi.sellerOrder.order.id, COALESCE(SUM(oi.quantity), 0) FROM OrderItemEntity oi WHERE oi.sellerOrder.order.id IN :orderIds GROUP BY oi.sellerOrder.order.id")
+    List<Object[]> sumQuantityByOrderIdInGroupByOrderId(@Param("orderIds") Collection<Long> orderIds);
+
     @Query("""
         SELECT COUNT(oi) > 0 
         FROM OrderItemEntity oi 

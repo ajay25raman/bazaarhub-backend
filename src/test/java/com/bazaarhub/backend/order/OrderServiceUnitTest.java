@@ -204,7 +204,7 @@ class OrderServiceUnitTest {
         when(userRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
         when(cartService.getOrCreateCart(customer.getId())).thenReturn(cart);
         when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
-        when(cartService.getAvailableStock(variant.getId())).thenReturn(1); // Requested 2, available 1
+        when(cartService.resolveVariantStockMap(cart.getItems())).thenReturn(java.util.Map.of(variant.getId(), 1)); // Requested 2, available 1
 
         assertThrows(InsufficientStockException.class, () ->
                 orderService.createOrder(customer.getId(), CreateOrderRequest.builder().addressId(10L).build()));

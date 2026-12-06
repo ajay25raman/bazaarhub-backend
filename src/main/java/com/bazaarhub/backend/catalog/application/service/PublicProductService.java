@@ -10,6 +10,7 @@ import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -24,9 +25,17 @@ import java.util.stream.Collectors;
 public class PublicProductService {
 
     private final SpringDataProductRepository productRepository;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public PublicProductService(SpringDataProductRepository productRepository) {
+        this(productRepository, null);
+    }
+
+    @Autowired
+    public PublicProductService(SpringDataProductRepository productRepository,
+                                ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
+        this.batchLoader = batchLoader;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +66,8 @@ public class PublicProductService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return productRepository.findAll(spec, pageable).map(ProductMapper::toSummary);
+        Page<ProductEntity> page = productRepository.findAll(spec, pageable);
+        return batchLoader != null ? batchLoader.toSummaryPage(page) : page.map(ProductMapper::toSummary);
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +76,8 @@ public class PublicProductService {
                 productId, ProductStatus.ACTIVE, ProductApprovalStatus.APPROVED
         ).orElseThrow(() -> new ProductNotFoundException("Product not found with ID: " + productId));
 
-        return sanitizeForPublic(ProductMapper.toDetail(product));
+        ProductDetailResponse detail = batchLoader != null ? batchLoader.toDetail(product) : ProductMapper.toDetail(product);
+        return sanitizeForPublic(detail);
     }
 
     @Transactional(readOnly = true)
@@ -75,7 +86,8 @@ public class PublicProductService {
                 slug, ProductStatus.ACTIVE, ProductApprovalStatus.APPROVED
         ).orElseThrow(() -> new ProductNotFoundException("Product not found with slug: " + slug));
 
-        return sanitizeForPublic(ProductMapper.toDetail(product));
+        ProductDetailResponse detail = batchLoader != null ? batchLoader.toDetail(product) : ProductMapper.toDetail(product);
+        return sanitizeForPublic(detail);
     }
 
     /**

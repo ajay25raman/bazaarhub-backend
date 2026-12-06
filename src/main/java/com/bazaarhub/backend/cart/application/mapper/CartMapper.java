@@ -33,6 +33,18 @@ public final class CartMapper {
         if (item == null) {
             return null;
         }
+        ProductVariantEntity variant = item.getVariant();
+        ProductEntity product = variant != null ? variant.getProduct() : null;
+        List<ProductImageEntity> images = product != null ? product.getImages() : null;
+        return toCartItemResponse(item, availableStock, images);
+    }
+
+    public static CartItemResponse toCartItemResponse(CartItemEntity item,
+                                                      int availableStock,
+                                                      List<ProductImageEntity> images) {
+        if (item == null) {
+            return null;
+        }
 
         ProductVariantEntity variant = item.getVariant();
         ProductEntity product = variant != null ? variant.getProduct() : null;
@@ -51,12 +63,12 @@ public final class CartMapper {
 
         // Resolve Primary Image URL
         String primaryImageUrl = null;
-        if (product != null && product.getImages() != null && !product.getImages().isEmpty()) {
-            primaryImageUrl = product.getImages().stream()
+        if (images != null && !images.isEmpty()) {
+            primaryImageUrl = images.stream()
                     .filter(ProductImageEntity::isPrimary)
                     .findFirst()
                     .map(ProductImageEntity::getImageUrl)
-                    .orElseGet(() -> product.getImages().get(0).getImageUrl());
+                    .orElseGet(() -> images.get(0).getImageUrl());
         }
 
         boolean hasStock = availableStock >= quantity;
@@ -90,6 +102,12 @@ public final class CartMapper {
     }
 
     public static CartResponse toCartResponse(CartEntity cart, Map<Long, Integer> variantStockMap) {
+        return toCartResponse(cart, variantStockMap, null);
+    }
+
+    public static CartResponse toCartResponse(CartEntity cart,
+                                            Map<Long, Integer> variantStockMap,
+                                            Map<Long, List<ProductImageEntity>> imagesByProductId) {
         if (cart == null) {
             return null;
         }
@@ -101,7 +119,17 @@ public final class CartMapper {
                 int stock = (variantId != null && variantStockMap != null)
                         ? variantStockMap.getOrDefault(variantId, 0)
                         : 0;
-                itemResponses.add(toCartItemResponse(item, stock));
+                if (imagesByProductId != null) {
+                    Long productId = (item.getVariant() != null && item.getVariant().getProduct() != null)
+                            ? item.getVariant().getProduct().getId()
+                            : null;
+                    List<ProductImageEntity> images = productId != null
+                            ? imagesByProductId.getOrDefault(productId, Collections.emptyList())
+                            : Collections.emptyList();
+                    itemResponses.add(toCartItemResponse(item, stock, images));
+                } else {
+                    itemResponses.add(toCartItemResponse(item, stock));
+                }
             }
         }
 

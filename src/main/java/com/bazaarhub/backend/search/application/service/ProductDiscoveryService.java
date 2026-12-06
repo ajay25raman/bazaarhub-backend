@@ -1,12 +1,13 @@
 package com.bazaarhub.backend.search.application.service;
 
+import com.bazaarhub.backend.catalog.application.service.ProductAssociationBatchLoader;
 import com.bazaarhub.backend.catalog.domain.exception.CategoryNotFoundException;
 import com.bazaarhub.backend.catalog.domain.exception.ProductNotFoundException;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
-import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
+import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductImageEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVariantEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
@@ -19,6 +20,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,7 +30,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -43,13 +47,23 @@ public class ProductDiscoveryService {
     private final SpringDataProductRepository productRepository;
     private final SpringDataCategoryRepository categoryRepository;
     private final ProductSearchService productSearchService;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public ProductDiscoveryService(SpringDataProductRepository productRepository,
-                                  SpringDataCategoryRepository categoryRepository,
-                                  ProductSearchService productSearchService) {
+                                   SpringDataCategoryRepository categoryRepository,
+                                   ProductSearchService productSearchService) {
+        this(productRepository, categoryRepository, productSearchService, null);
+    }
+
+    @Autowired
+    public ProductDiscoveryService(SpringDataProductRepository productRepository,
+                                   SpringDataCategoryRepository categoryRepository,
+                                   ProductSearchService productSearchService,
+                                   ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productSearchService = productSearchService;
+        this.batchLoader = batchLoader;
     }
 
     /**
@@ -68,8 +82,7 @@ public class ProductDiscoveryService {
         };
 
         Page<ProductEntity> page = productRepository.findAll(spec, effectivePageable);
-        Set<Long> inStockIds = productSearchService.resolveInStockProductIds(page.getContent());
-        return page.map(p -> SearchProductMapper.toSearchResult(p, inStockIds));
+        return mapToDiscoveryPage(page);
     }
 
     /**
@@ -85,8 +98,7 @@ public class ProductDiscoveryService {
         };
 
         Page<ProductEntity> page = productRepository.findAll(spec, effectivePageable);
-        Set<Long> inStockIds = productSearchService.resolveInStockProductIds(page.getContent());
-        return page.map(p -> SearchProductMapper.toSearchResult(p, inStockIds));
+        return mapToDiscoveryPage(page);
     }
 
     /**
@@ -131,8 +143,7 @@ public class ProductDiscoveryService {
         };
 
         Page<ProductEntity> page = productRepository.findAll(spec, effectivePageable);
-        Set<Long> inStockIds = productSearchService.resolveInStockProductIds(page.getContent());
-        return page.map(p -> SearchProductMapper.toSearchResult(p, inStockIds));
+        return mapToDiscoveryPage(page);
     }
 
     /**
@@ -144,10 +155,6 @@ public class ProductDiscoveryService {
             throw new CategoryNotFoundException("Category ID cannot be null");
         }
 
-        // Validate category exists and is active
-        CategoryEntity category = categoryRepository.findByIdAndStatus(categoryId, CatalogStatus.ACTIVE)
-                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
-
         Set<Long> categoryIds = productSearchService.getActiveCategoryHierarchyIds(categoryId);
         Pageable effectivePageable = sanitizePageable(pageable, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
 
@@ -158,6 +165,22 @@ public class ProductDiscoveryService {
         };
 
         Page<ProductEntity> page = productRepository.findAll(spec, effectivePageable);
+        return mapToDiscoveryPage(page);
+    }
+
+    private Page<ProductSearchResultDto> mapToDiscoveryPage(Page<ProductEntity> page) {
+        if (batchLoader != null && !page.isEmpty()) {
+            List<ProductEntity> products = page.getContent();
+            Map<Long, List<ProductImageEntity>> imagesByProductId = batchLoader.loadImagesByProductId(products);
+            Map<Long, List<ProductVariantEntity>> variantsByProductId = batchLoader.loadVariantsByProductId(products);
+            Set<Long> inStockIds = productSearchService.resolveInStockProductIdsFromVariants(variantsByProductId);
+            return page.map(p -> SearchProductMapper.toSearchResult(
+                    p,
+                    imagesByProductId.getOrDefault(p.getId(), Collections.emptyList()),
+                    variantsByProductId.getOrDefault(p.getId(), Collections.emptyList()),
+                    inStockIds.contains(p.getId())
+            ));
+        }
         Set<Long> inStockIds = productSearchService.resolveInStockProductIds(page.getContent());
         return page.map(p -> SearchProductMapper.toSearchResult(p, inStockIds));
     }

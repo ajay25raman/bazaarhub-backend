@@ -35,7 +35,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Service managing administrative order oversight, multi-tenant order queries,
@@ -95,7 +98,7 @@ public class AdminOrderService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return orderRepository.findAll(spec, pageable).map(OrderMapper::toOrderSummaryResponse);
+        return orderService.toOrderSummaryPage(orderRepository.findAll(spec, pageable));
     }
 
     /**
@@ -179,10 +182,18 @@ public class AdminOrderService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return sellerOrderRepository.findAll(spec, pageable).map(so -> {
-            List<OrderItemEntity> items = orderItemRepository.findBySellerOrderId(so.getId());
-            return OrderMapper.toSellerOrderResponse(so, items, java.util.Collections.emptyList());
-        });
+        Page<SellerOrderEntity> orders = sellerOrderRepository.findAll(spec, pageable);
+        List<Long> sellerOrderIds = orders.getContent().stream().map(SellerOrderEntity::getId).toList();
+        Map<Long, List<OrderItemEntity>> itemsBySellerOrderId = sellerOrderIds.isEmpty()
+                ? Collections.emptyMap()
+                : orderItemRepository.findBySellerOrderIdIn(sellerOrderIds).stream()
+                        .collect(Collectors.groupingBy(item -> item.getSellerOrder().getId()));
+
+        return orders.map(so -> OrderMapper.toSellerOrderResponse(
+                so,
+                itemsBySellerOrderId.getOrDefault(so.getId(), Collections.emptyList()),
+                Collections.emptyList()
+        ));
     }
 
     /**
@@ -191,7 +202,7 @@ public class AdminOrderService {
     @Transactional(readOnly = true)
     public List<OrderStatusHistoryResponse> getOrderHistory(Long orderId) {
         orderRepository.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
-        return historyRepository.findByOrderIdOrderByCreatedAtDesc(orderId).stream()
+        return historyRepository.findByOrderIdWithChangedByOrderByCreatedAtDesc(orderId).stream()
                 .map(OrderMapper::toOrderStatusHistoryResponse)
                 .toList();
     }

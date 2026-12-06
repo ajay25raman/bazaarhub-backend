@@ -24,6 +24,7 @@ import com.bazaarhub.backend.shared.application.util.SlugUtils;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -43,17 +44,29 @@ public class ProductService {
     private final SpringDataBrandRepository brandRepository;
     private final SpringDataSellerRepository sellerRepository;
     private final SpringDataUserRepository userRepository;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public ProductService(SpringDataProductRepository productRepository,
                           SpringDataCategoryRepository categoryRepository,
                           SpringDataBrandRepository brandRepository,
                           SpringDataSellerRepository sellerRepository,
                           SpringDataUserRepository userRepository) {
+        this(productRepository, categoryRepository, brandRepository, sellerRepository, userRepository, null);
+    }
+
+    @Autowired
+    public ProductService(SpringDataProductRepository productRepository,
+                          SpringDataCategoryRepository categoryRepository,
+                          SpringDataBrandRepository brandRepository,
+                          SpringDataSellerRepository sellerRepository,
+                          SpringDataUserRepository userRepository,
+                          ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.brandRepository = brandRepository;
         this.sellerRepository = sellerRepository;
         this.userRepository = userRepository;
+        this.batchLoader = batchLoader;
     }
 
     @Transactional
@@ -199,7 +212,8 @@ public class ProductService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return productRepository.findAll(spec, pageable).map(ProductMapper::toSummary);
+        Page<ProductEntity> page = productRepository.findAll(spec, pageable);
+        return batchLoader != null ? batchLoader.toSummaryPage(page) : page.map(ProductMapper::toSummary);
     }
 
     @Transactional

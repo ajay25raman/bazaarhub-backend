@@ -4,6 +4,7 @@ import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVa
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +12,8 @@ import java.util.Optional;
 public interface SpringDataProductVariantRepository extends JpaRepository<ProductVariantEntity, Long> {
 
     List<ProductVariantEntity> findByProductId(Long productId);
+
+    List<ProductVariantEntity> findByProductIdInOrderByProductIdAscIdAsc(Collection<Long> productIds);
 
     Optional<ProductVariantEntity> findByIdAndProductId(Long id, Long productId);
 

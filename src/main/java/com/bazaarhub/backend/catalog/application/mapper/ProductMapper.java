@@ -25,15 +25,24 @@ public final class ProductMapper {
         if (entity == null) {
             return null;
         }
+        return toSummary(entity, entity.getImages(), entity.getVariants());
+    }
+
+    public static ProductSummaryResponse toSummary(ProductEntity entity,
+                                                   List<ProductImageEntity> images,
+                                                   List<ProductVariantEntity> variants) {
+        if (entity == null) {
+            return null;
+        }
 
         // Primary image resolution
         String primaryImageUrl = null;
-        if (entity.getImages() != null && !entity.getImages().isEmpty()) {
-            primaryImageUrl = entity.getImages().stream()
+        if (images != null && !images.isEmpty()) {
+            primaryImageUrl = images.stream()
                     .filter(ProductImageEntity::isPrimary)
                     .map(ProductImageEntity::getImageUrl)
                     .findFirst()
-                    .orElse(entity.getImages().get(0).getImageUrl());
+                    .orElse(images.get(0).getImageUrl());
         }
 
         // Price range and variant count calculation
@@ -41,9 +50,9 @@ public final class ProductMapper {
         BigDecimal maxPrice = null;
         int totalVariants = 0;
 
-        if (entity.getVariants() != null && !entity.getVariants().isEmpty()) {
-            totalVariants = entity.getVariants().size();
-            List<BigDecimal> activePrices = entity.getVariants().stream()
+        if (variants != null && !variants.isEmpty()) {
+            totalVariants = variants.size();
+            List<BigDecimal> activePrices = variants.stream()
                     .filter(v -> v.getStatus() == CatalogStatus.ACTIVE)
                     .map(ProductVariantEntity::getSellingPrice)
                     .filter(Objects::nonNull)
@@ -104,6 +113,15 @@ public final class ProductMapper {
         if (entity == null) {
             return null;
         }
+        return toDetail(entity, entity.getImages(), entity.getVariants());
+    }
+
+    public static ProductDetailResponse toDetail(ProductEntity entity,
+                                                 List<ProductImageEntity> images,
+                                                 List<ProductVariantEntity> variants) {
+        if (entity == null) {
+            return null;
+        }
 
         ProductSummaryResponse.CategoryInfo categoryInfo = null;
         if (entity.getCategory() != null) {
@@ -140,8 +158,8 @@ public final class ProductMapper {
         }
 
         List<ProductImageResponse> imageResponses = Collections.emptyList();
-        if (entity.getImages() != null && !entity.getImages().isEmpty()) {
-            imageResponses = entity.getImages().stream()
+        if (images != null && !images.isEmpty()) {
+            imageResponses = images.stream()
                     .sorted(Comparator.comparingInt(ProductImageEntity::getDisplayOrder)
                             .thenComparing(ProductImageEntity::getId, Comparator.nullsLast(Long::compareTo)))
                     .map(ProductMapper::toImageResponse)
@@ -149,8 +167,8 @@ public final class ProductMapper {
         }
 
         List<ProductVariantResponse> variantResponses = Collections.emptyList();
-        if (entity.getVariants() != null && !entity.getVariants().isEmpty()) {
-            variantResponses = entity.getVariants().stream()
+        if (variants != null && !variants.isEmpty()) {
+            variantResponses = variants.stream()
                     .sorted(Comparator.comparing(ProductVariantEntity::getId, Comparator.nullsLast(Long::compareTo)))
                     .map(ProductMapper::toVariantResponse)
                     .collect(Collectors.toList());

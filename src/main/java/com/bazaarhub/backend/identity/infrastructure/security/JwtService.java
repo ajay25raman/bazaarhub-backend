@@ -129,12 +129,22 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token) {
+        return parseValidClaims(token).isPresent();
+    }
+
+    /**
+     * Parses, verifies signature/issuer, and checks expiration in a single pass.
+     */
+    public Optional<Claims> parseValidClaims(String token) {
         try {
             Claims claims = extractAllClaims(token);
-            return !isTokenExpired(claims);
+            if (isTokenExpired(claims)) {
+                return Optional.empty();
+            }
+            return Optional.of(claims);
         } catch (JwtException | IllegalArgumentException ex) {
             log.debug("[JWT SERVICE] Token validation failed: {}", ex.getMessage());
-            return false;
+            return Optional.empty();
         }
     }
 

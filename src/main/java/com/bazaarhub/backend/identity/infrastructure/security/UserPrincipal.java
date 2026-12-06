@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -32,6 +33,8 @@ public class UserPrincipal implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
     private final Set<String> roles;
     private final Set<String> permissions;
+    private final Instant lastLoginAt;
+    private final Instant createdAt;
 
     public static UserPrincipal create(UserEntity user) {
         Set<GrantedAuthority> authorities = new HashSet<>();
@@ -66,6 +69,8 @@ public class UserPrincipal implements UserDetails {
                 .authorities(authorities)
                 .roles(roleNames)
                 .permissions(permissionNames)
+                .lastLoginAt(user.getLastLoginAt())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 
