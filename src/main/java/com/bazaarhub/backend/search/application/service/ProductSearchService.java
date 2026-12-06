@@ -1,9 +1,11 @@
 package com.bazaarhub.backend.search.application.service;
 
+import com.bazaarhub.backend.catalog.application.service.ProductAssociationBatchLoader;
 import com.bazaarhub.backend.catalog.domain.exception.CategoryNotFoundException;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
+import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductImageEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVariantEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
@@ -16,6 +18,7 @@ import com.bazaarhub.backend.search.domain.model.ProductSortOption;
 import com.bazaarhub.backend.search.infrastructure.persistence.specification.ProductSearchSpecification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -38,13 +41,23 @@ public class ProductSearchService {
     private final SpringDataProductRepository productRepository;
     private final SpringDataCategoryRepository categoryRepository;
     private final SpringDataInventoryRepository inventoryRepository;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public ProductSearchService(SpringDataProductRepository productRepository,
                                 SpringDataCategoryRepository categoryRepository,
                                 SpringDataInventoryRepository inventoryRepository) {
+        this(productRepository, categoryRepository, inventoryRepository, null);
+    }
+
+    @Autowired
+    public ProductSearchService(SpringDataProductRepository productRepository,
+                                SpringDataCategoryRepository categoryRepository,
+                                SpringDataInventoryRepository inventoryRepository,
+                                ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.inventoryRepository = inventoryRepository;
+        this.batchLoader = batchLoader;
     }
 
     /**
@@ -83,6 +96,19 @@ public class ProductSearchService {
         // 4. Execute Data Query
         Page<ProductEntity> productPage = productRepository.findAll(spec, pageable);
 
+        if (batchLoader != null && !productPage.isEmpty()) {
+            List<ProductEntity> products = productPage.getContent();
+            Map<Long, List<ProductImageEntity>> imagesByProductId = batchLoader.loadImagesByProductId(products);
+            Map<Long, List<ProductVariantEntity>> variantsByProductId = batchLoader.loadVariantsByProductId(products);
+            Set<Long> inStockProductIds = resolveInStockProductIdsFromVariants(variantsByProductId);
+            return productPage.map(product -> SearchProductMapper.toSearchResult(
+                    product,
+                    imagesByProductId.getOrDefault(product.getId(), Collections.emptyList()),
+                    variantsByProductId.getOrDefault(product.getId(), Collections.emptyList()),
+                    inStockProductIds.contains(product.getId())
+            ));
+        }
+
         // 5. Batch resolve stock availability in a single query
         Set<Long> inStockProductIds = resolveInStockProductIds(productPage.getContent());
 
@@ -106,16 +132,46 @@ public class ProductSearchService {
     }
 
     /**
-     * Traverses category tree recursively to collect the specified category ID
-     * and all active descendant subcategory IDs.
+     * Collects the specified category ID and all active descendant subcategory IDs in a single query.
      */
     public Set<Long> getActiveCategoryHierarchyIds(Long categoryId) {
-        CategoryEntity category = categoryRepository.findByIdAndStatus(categoryId, CatalogStatus.ACTIVE)
-                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
+        List<Object[]> activePairs = categoryRepository.findIdAndParentIdByStatus(CatalogStatus.ACTIVE);
+        if (activePairs == null || activePairs.isEmpty()) {
+            CategoryEntity category = categoryRepository.findByIdAndStatus(categoryId, CatalogStatus.ACTIVE)
+                    .orElseThrow(() -> new CategoryNotFoundException(categoryId));
+            Set<Long> categoryIds = new HashSet<>();
+            collectActiveCategoryIds(category, categoryIds);
+            return categoryIds;
+        }
 
-        Set<Long> categoryIds = new HashSet<>();
-        collectActiveCategoryIds(category, categoryIds);
-        return categoryIds;
+        Set<Long> activeIds = new HashSet<>();
+        Map<Long, List<Long>> childrenByParentId = new HashMap<>();
+        for (Object[] row : activePairs) {
+            Long id = (Long) row[0];
+            Long parentId = (Long) row[1];
+            activeIds.add(id);
+            if (parentId != null) {
+                childrenByParentId.computeIfAbsent(parentId, k -> new ArrayList<>()).add(id);
+            }
+        }
+
+        if (!activeIds.contains(categoryId)) {
+            throw new CategoryNotFoundException(categoryId);
+        }
+
+        Set<Long> result = new HashSet<>();
+        Deque<Long> queue = new ArrayDeque<>();
+        queue.add(categoryId);
+        while (!queue.isEmpty()) {
+            Long current = queue.poll();
+            if (result.add(current)) {
+                List<Long> children = childrenByParentId.get(current);
+                if (children != null) {
+                    queue.addAll(children);
+                }
+            }
+        }
+        return result;
     }
 
     private void collectActiveCategoryIds(CategoryEntity category, Set<Long> ids) {
@@ -128,6 +184,21 @@ public class ProductSearchService {
                 collectActiveCategoryIds(child, ids);
             }
         }
+    }
+
+    public Set<Long> resolveInStockProductIdsFromVariants(Map<Long, List<ProductVariantEntity>> variantsByProductId) {
+        if (variantsByProductId == null || variantsByProductId.isEmpty()) {
+            return Collections.emptySet();
+        }
+        List<Long> variantIds = variantsByProductId.values().stream()
+                .flatMap(List::stream)
+                .filter(v -> v.getStatus() == CatalogStatus.ACTIVE)
+                .map(ProductVariantEntity::getId)
+                .toList();
+        if (variantIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new HashSet<>(inventoryRepository.findInStockProductIdsByVariantIds(variantIds));
     }
 
     /**

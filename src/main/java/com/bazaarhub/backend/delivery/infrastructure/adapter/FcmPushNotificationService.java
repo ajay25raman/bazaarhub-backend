@@ -35,7 +35,7 @@ public class FcmPushNotificationService {
     public FcmPushNotificationService(SpringDataUserDeviceRepository userDeviceRepository) {
         this.userDeviceRepository = userDeviceRepository;
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
+                .connectTimeout(Duration.ofSeconds(3))
                 .build();
     }
 
@@ -52,22 +52,24 @@ public class FcmPushNotificationService {
         log.info("[DELIVERY NOTIFICATION] Recipient: {}, Event: {}, Title: '{}', Shipment: {}",
                 userId, eventType, title, shipmentId);
 
-        List<UserDeviceEntity> devices = userDeviceRepository.findAllByUserIdAndActiveTrue(userId);
-        if (devices.isEmpty()) {
-            log.debug("[FCM SKIP] No active user devices registered for user ID: {}", userId);
+        if (!fcmEnabled || serverKey == null || serverKey.isBlank() || "placeholder_fcm_key".equals(serverKey)) {
+            log.debug("[FCM SIMULATED] Push skipped/simulated because FCM is disabled or unconfigured for user ID: {}", userId);
             return;
         }
 
-        for (UserDeviceEntity device : devices) {
-            String token = device.getPushToken();
-            if (token != null && !token.isBlank()) {
-                dispatchToFcm(token, eventType, title, message, shipmentId);
-            }
+        List<String> pushTokens = userDeviceRepository.findActivePushTokensByUserId(userId);
+        if (pushTokens.isEmpty()) {
+            log.debug("[FCM SKIP] No active push tokens registered for user ID: {}", userId);
+            return;
+        }
+
+        for (String token : pushTokens) {
+            dispatchToFcm(token, eventType, title, message, shipmentId);
         }
     }
 
     private void dispatchToFcm(String pushToken, String eventType, String title, String body, Long shipmentId) {
-        if (!fcmEnabled || "placeholder_fcm_key".equals(serverKey)) {
+        if (!fcmEnabled || serverKey == null || serverKey.isBlank() || "placeholder_fcm_key".equals(serverKey)) {
             log.debug("[FCM SIMULATED] Push to token {}: [{}] {} - {}",
                     pushToken.substring(0, Math.min(10, pushToken.length())) + "...", eventType, title, body);
             return;
@@ -90,7 +92,7 @@ public class FcmPushNotificationService {
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://fcm.googleapis.com/fcm/send"))
-                    .timeout(Duration.ofSeconds(6))
+                    .timeout(Duration.ofSeconds(4))
                     .header("Authorization", "key=" + serverKey)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(payload))

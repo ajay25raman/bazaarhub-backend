@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Service managing merchant vendor sub-orders, state updates, fulfillment,
@@ -87,10 +89,17 @@ public class SellerOrderService {
             orders = sellerOrderRepository.findBySellerId(seller.getId(), pageable);
         }
 
-        return orders.map(so -> {
-            List<OrderItemEntity> items = orderItemRepository.findBySellerOrderId(so.getId());
-            return OrderMapper.toSellerOrderResponse(so, items, Collections.emptyList());
-        });
+        List<Long> sellerOrderIds = orders.getContent().stream().map(SellerOrderEntity::getId).toList();
+        Map<Long, List<OrderItemEntity>> itemsBySellerOrderId = sellerOrderIds.isEmpty()
+                ? Collections.emptyMap()
+                : orderItemRepository.findBySellerOrderIdIn(sellerOrderIds).stream()
+                        .collect(Collectors.groupingBy(item -> item.getSellerOrder().getId()));
+
+        return orders.map(so -> OrderMapper.toSellerOrderResponse(
+                so,
+                itemsBySellerOrderId.getOrDefault(so.getId(), Collections.emptyList()),
+                Collections.emptyList()
+        ));
     }
 
     /**
@@ -228,7 +237,7 @@ public class SellerOrderService {
 
     private SellerOrderResponse loadSellerOrderDetails(SellerOrderEntity sellerOrder) {
         List<OrderItemEntity> items = orderItemRepository.findBySellerOrderId(sellerOrder.getId());
-        List<OrderStatusHistoryEntity> history = historyRepository.findBySellerOrderIdOrderByCreatedAtDesc(sellerOrder.getId());
+        List<OrderStatusHistoryEntity> history = historyRepository.findBySellerOrderIdWithChangedByOrderByCreatedAtDesc(sellerOrder.getId());
         return OrderMapper.toSellerOrderResponse(sellerOrder, items, history);
     }
 

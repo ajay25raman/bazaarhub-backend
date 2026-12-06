@@ -14,11 +14,13 @@ import com.bazaarhub.backend.cart.infrastructure.persistence.entity.CartEntity;
 import com.bazaarhub.backend.cart.infrastructure.persistence.entity.CartItemEntity;
 import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartItemRepository;
 import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartRepository;
+import com.bazaarhub.backend.catalog.application.service.ProductAssociationBatchLoader;
 import com.bazaarhub.backend.catalog.domain.exception.ProductVariantNotFoundException;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
+import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductImageEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVariantEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductVariantRepository;
 import com.bazaarhub.backend.identity.domain.exception.UserNotFoundException;
@@ -30,6 +32,7 @@ import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.Spr
 import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,17 +55,29 @@ public class CartService {
     private final SpringDataProductVariantRepository variantRepository;
     private final SpringDataUserRepository userRepository;
     private final SpringDataInventoryRepository inventoryRepository;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public CartService(SpringDataCartRepository cartRepository,
                        SpringDataCartItemRepository cartItemRepository,
                        SpringDataProductVariantRepository variantRepository,
                        SpringDataUserRepository userRepository,
                        SpringDataInventoryRepository inventoryRepository) {
+        this(cartRepository, cartItemRepository, variantRepository, userRepository, inventoryRepository, null);
+    }
+
+    @Autowired
+    public CartService(SpringDataCartRepository cartRepository,
+                       SpringDataCartItemRepository cartItemRepository,
+                       SpringDataProductVariantRepository variantRepository,
+                       SpringDataUserRepository userRepository,
+                       SpringDataInventoryRepository inventoryRepository,
+                       ProductAssociationBatchLoader batchLoader) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.variantRepository = variantRepository;
         this.userRepository = userRepository;
         this.inventoryRepository = inventoryRepository;
+        this.batchLoader = batchLoader;
     }
 
     /**
@@ -71,8 +86,7 @@ public class CartService {
     @Transactional
     public CartResponse getCart(Long userId) {
         CartEntity cart = getOrCreateCart(userId);
-        Map<Long, Integer> stockMap = resolveVariantStockMap(cart.getItems());
-        return CartMapper.toCartResponse(cart, stockMap);
+        return buildCartResponse(cart);
     }
 
     /**
@@ -160,8 +174,7 @@ public class CartService {
         cart.setUpdatedBy(user);
         cartRepository.save(cart);
 
-        Map<Long, Integer> stockMap = resolveVariantStockMap(cart.getItems());
-        return CartMapper.toCartResponse(cart, stockMap);
+        return buildCartResponse(cart);
     }
 
     /**
@@ -213,8 +226,7 @@ public class CartService {
         log.info("[CART ITEM UPDATED] Updated cart item ID {} to quantity {} for user ID {}",
                 itemId, request.getQuantity(), userId);
 
-        Map<Long, Integer> stockMap = resolveVariantStockMap(cart.getItems());
-        return CartMapper.toCartResponse(cart, stockMap);
+        return buildCartResponse(cart);
     }
 
     /**
@@ -243,8 +255,7 @@ public class CartService {
 
         log.info("[CART ITEM REMOVED] Removed cart item ID {} from cart ID {}", itemId, cart.getId());
 
-        Map<Long, Integer> stockMap = resolveVariantStockMap(cart.getItems());
-        return CartMapper.toCartResponse(cart, stockMap);
+        return buildCartResponse(cart);
     }
 
     /**
@@ -269,8 +280,27 @@ public class CartService {
      */
     @Transactional(readOnly = true)
     public CartSummaryResponse getCartSummary(Long userId) {
-        CartResponse cartResponse = getCart(userId);
-        return CartMapper.toSummaryResponse(cartResponse);
+        Optional<CartEntity> cartOpt = cartRepository.findByUserIdAndStatusWithItems(userId, CartStatus.ACTIVE);
+        if (cartOpt.isEmpty()) {
+            return CartMapper.toSummaryResponse(null);
+        }
+        return CartMapper.toSummaryResponse(buildCartResponse(cartOpt.get()));
+    }
+
+    private CartResponse buildCartResponse(CartEntity cart) {
+        Map<Long, Integer> stockMap = resolveVariantStockMap(cart.getItems());
+        if (batchLoader == null || cart.getItems() == null || cart.getItems().isEmpty()) {
+            return CartMapper.toCartResponse(cart, stockMap);
+        }
+        List<ProductEntity> products = cart.getItems().stream()
+                .map(CartItemEntity::getVariant)
+                .filter(Objects::nonNull)
+                .map(ProductVariantEntity::getProduct)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, List<ProductImageEntity>> imagesByProductId = batchLoader.loadImagesByProductId(products);
+        return CartMapper.toCartResponse(cart, stockMap, imagesByProductId);
     }
 
     /**

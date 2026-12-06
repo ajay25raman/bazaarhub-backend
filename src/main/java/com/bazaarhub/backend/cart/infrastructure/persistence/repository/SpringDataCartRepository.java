@@ -18,6 +18,12 @@ public interface SpringDataCartRepository extends JpaRepository<CartEntity, Long
 
     boolean existsByUserId(Long userId);
 
-    @Query("SELECT c FROM CartEntity c LEFT JOIN FETCH c.items i LEFT JOIN FETCH i.variant v LEFT JOIN FETCH v.product p WHERE c.user.id = :userId AND c.status = :status")
+    @Query("SELECT DISTINCT c FROM CartEntity c " +
+           "LEFT JOIN FETCH c.items i " +
+           "LEFT JOIN FETCH i.variant v " +
+           "LEFT JOIN FETCH v.product p " +
+           "LEFT JOIN FETCH p.seller s " +
+           "LEFT JOIN FETCH s.store " +
+           "WHERE c.user.id = :userId AND c.status = :status")
     Optional<CartEntity> findByUserIdAndStatusWithItems(@Param("userId") Long userId, @Param("status") CartStatus status);
 }

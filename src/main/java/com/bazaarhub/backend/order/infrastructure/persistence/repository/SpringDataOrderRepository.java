@@ -4,6 +4,8 @@ import com.bazaarhub.backend.order.domain.model.OrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -18,16 +20,29 @@ import java.util.Optional;
 @Repository
 public interface SpringDataOrderRepository extends JpaRepository<OrderEntity, Long>, JpaSpecificationExecutor<OrderEntity> {
 
+    @Override
+    @EntityGraph(attributePaths = {"user"})
+    Page<OrderEntity> findAll(Specification<OrderEntity> spec, Pageable pageable);
+
     Optional<OrderEntity> findByOrderNumber(String orderNumber);
+
+    @Query("SELECT o FROM OrderEntity o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.shippingAddress WHERE o.id = :id")
+    Optional<OrderEntity> findByIdWithUserAndAddress(@Param("id") Long id);
+
+    @Query("SELECT o FROM OrderEntity o LEFT JOIN FETCH o.user LEFT JOIN FETCH o.shippingAddress WHERE o.orderNumber = :orderNumber")
+    Optional<OrderEntity> findByOrderNumberWithUserAndAddress(@Param("orderNumber") String orderNumber);
 
     Optional<OrderEntity> findByIdAndUserId(Long id, Long userId);
 
     Optional<OrderEntity> findByOrderNumberAndUserId(String orderNumber, Long userId);
 
+    @EntityGraph(attributePaths = {"user"})
     Page<OrderEntity> findByUserId(Long userId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user"})
     Page<OrderEntity> findByUserIdAndStatus(Long userId, OrderStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user"})
     Page<OrderEntity> findByStatus(OrderStatus status, Pageable pageable);
 
     boolean existsByOrderNumber(String orderNumber);

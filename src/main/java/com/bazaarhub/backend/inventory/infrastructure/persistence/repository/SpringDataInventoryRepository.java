@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -30,6 +32,12 @@ public interface SpringDataInventoryRepository extends JpaRepository<InventoryEn
 
     @Query("SELECT i FROM InventoryEntity i JOIN i.variant v JOIN v.product p WHERE p.seller.id = :sellerId")
     Page<InventoryEntity> findBySellerId(@Param("sellerId") Long sellerId, Pageable pageable);
+
+    @Query("SELECT DISTINCT i.variant.product.id FROM InventoryEntity i WHERE i.variant.id IN :variantIds AND (i.totalQuantity - i.reservedQuantity) > 0")
+    List<Long> findInStockProductIdsByVariantIds(@Param("variantIds") Collection<Long> variantIds);
+
+    @Query("SELECT i FROM InventoryEntity i WHERE i.variant.id IN :variantIds")
+    List<InventoryEntity> findByVariantIdIn(@Param("variantIds") Collection<Long> variantIds);
 
     @Query("SELECT COUNT(i) FROM InventoryEntity i WHERE (i.totalQuantity - i.reservedQuantity) <= 0")
     long countOutOfStock();

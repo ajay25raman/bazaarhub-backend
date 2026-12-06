@@ -138,6 +138,7 @@ public class OrderService {
         }
 
         // 3. Pre-validate all cart items for active/approved status and inventory availability
+        Map<Long, Integer> stockMap = cartService.resolveVariantStockMap(cart.getItems());
         for (CartItemEntity item : cart.getItems()) {
             if (item.getVariant() == null || item.getVariant().getProduct() == null) {
                 throw new InvalidOrderOperationException("Cart contains invalid product variant references.");
@@ -154,7 +155,7 @@ public class OrderService {
                 throw new InvalidOrderOperationException("Merchant store is not approved for retail fulfillment.");
             }
 
-            int availableStock = cartService.getAvailableStock(item.getVariant().getId());
+            int availableStock = stockMap.getOrDefault(item.getVariant().getId(), 0);
             if (availableStock < item.getQuantity()) {
                 throw new InsufficientStockException(String.format(
                         "Insufficient stock for SKU '%s'. Requested: %d, Available: %d",
@@ -294,7 +295,8 @@ public class OrderService {
                     savedOrder, savedSellerOrder, null, SellerOrderStatus.PENDING.name(),
                     "Sub-order created for vendor: " + seller.getBusinessName(), user);
 
-            // Create OrderItem entities
+            // Create OrderItem entities in batch
+            List<OrderItemEntity> orderItemsToSave = new ArrayList<>(sellerItems.size());
             for (CartItemEntity item : sellerItems) {
                 BigDecimal unitPrice = item.getVariant().getSellingPrice();
                 BigDecimal itemTotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())).setScale(2, RoundingMode.HALF_UP);
@@ -319,9 +321,10 @@ public class OrderService {
                         .updatedBy(user)
                         .build();
 
-                orderItemRepository.save(orderItem);
-                savedSellerOrder.getItems().add(orderItem);
+                orderItemsToSave.add(orderItem);
             }
+            List<OrderItemEntity> savedOrderItems = orderItemRepository.saveAll(orderItemsToSave);
+            savedSellerOrder.getItems().addAll(savedOrderItems);
 
             savedOrder.addSellerOrder(savedSellerOrder);
         }
@@ -342,12 +345,37 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public Page<OrderSummaryResponse> getCustomerOrders(Long userId, OrderStatus status, Pageable pageable) {
-        if (status != null) {
-            return orderRepository.findByUserIdAndStatus(userId, status, pageable)
-                    .map(OrderMapper::toOrderSummaryResponse);
+        Page<OrderEntity> page = (status != null)
+                ? orderRepository.findByUserIdAndStatus(userId, status, pageable)
+                : orderRepository.findByUserId(userId, pageable);
+        return toOrderSummaryPage(page);
+    }
+
+    /**
+     * Converts a page of orders into summary DTOs using two aggregate queries instead of per-order lazy loading.
+     */
+    public Page<OrderSummaryResponse> toOrderSummaryPage(Page<OrderEntity> page) {
+        List<OrderEntity> orders = page.getContent();
+        if (orders.isEmpty()) {
+            return page.map(OrderMapper::toOrderSummaryResponse);
         }
-        return orderRepository.findByUserId(userId, pageable)
-                .map(OrderMapper::toOrderSummaryResponse);
+
+        List<Long> orderIds = orders.stream().map(OrderEntity::getId).toList();
+        Map<Long, Integer> sellerOrdersCountMap = new HashMap<>();
+        for (Object[] row : sellerOrderRepository.countByOrderIdInGroupByOrderId(orderIds)) {
+            sellerOrdersCountMap.put((Long) row[0], ((Number) row[1]).intValue());
+        }
+
+        Map<Long, Integer> totalItemsMap = new HashMap<>();
+        for (Object[] row : orderItemRepository.sumQuantityByOrderIdInGroupByOrderId(orderIds)) {
+            totalItemsMap.put((Long) row[0], ((Number) row[1]).intValue());
+        }
+
+        return page.map(order -> OrderMapper.toOrderSummaryResponse(
+                order,
+                totalItemsMap.getOrDefault(order.getId(), 0),
+                sellerOrdersCountMap.getOrDefault(order.getId(), 0)
+        ));
     }
 
     /**
@@ -355,14 +383,15 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public OrderResponse getCustomerOrderById(Long userId, Long orderId) {
-        OrderEntity order = orderRepository.findById(orderId)
+        OrderEntity order = orderRepository.findByIdWithUserAndAddress(orderId)
+                .or(() -> orderRepository.findById(orderId))
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
 
         if (!order.getUser().getId().equals(userId)) {
             throw new UnauthorizedOrderAccessException("Cannot access order belonging to another customer");
         }
 
-        return getOrderDetails(order.getId());
+        return getOrderDetails(order);
     }
 
     /**
@@ -370,14 +399,15 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public OrderResponse getCustomerOrderByNumber(Long userId, String orderNumber) {
-        OrderEntity order = orderRepository.findByOrderNumber(orderNumber)
+        OrderEntity order = orderRepository.findByOrderNumberWithUserAndAddress(orderNumber)
+                .or(() -> orderRepository.findByOrderNumber(orderNumber))
                 .orElseThrow(() -> new OrderNotFoundException("orderNumber", orderNumber));
 
         if (!order.getUser().getId().equals(userId)) {
             throw new UnauthorizedOrderAccessException("Cannot access order belonging to another customer");
         }
 
-        return getOrderDetails(order.getId());
+        return getOrderDetails(order);
     }
 
     /**
@@ -446,19 +476,30 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public OrderResponse getOrderDetails(Long orderId) {
-        OrderEntity order = orderRepository.findById(orderId)
+        OrderEntity order = orderRepository.findByIdWithUserAndAddress(orderId)
+                .or(() -> orderRepository.findById(orderId))
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
+        return getOrderDetails(order);
+    }
 
-        List<OrderStatusHistoryEntity> orderHistory = historyRepository.findByOrderIdOrderByCreatedAtDesc(orderId);
+    private OrderResponse getOrderDetails(OrderEntity order) {
+        Long orderId = order.getId();
+        List<OrderStatusHistoryEntity> orderHistory = historyRepository.findByOrderIdWithChangedByOrderByCreatedAtDesc(orderId);
+        List<SellerOrderEntity> sellerOrders = sellerOrderRepository.findByOrderIdWithSeller(orderId);
 
-        List<SellerOrderEntity> sellerOrders = sellerOrderRepository.findByOrderId(orderId);
         Map<Long, List<OrderItemEntity>> sellerItemsMap = new HashMap<>();
         Map<Long, List<OrderStatusHistoryEntity>> sellerHistoryMap = new HashMap<>();
-        for (SellerOrderEntity so : sellerOrders) {
-            List<OrderItemEntity> items = orderItemRepository.findBySellerOrderId(so.getId());
-            sellerItemsMap.put(so.getId(), items);
-            List<OrderStatusHistoryEntity> soHistory = historyRepository.findBySellerOrderIdOrderByCreatedAtDesc(so.getId());
-            sellerHistoryMap.put(so.getId(), soHistory);
+
+        if (!sellerOrders.isEmpty()) {
+            List<Long> sellerOrderIds = sellerOrders.stream().map(SellerOrderEntity::getId).toList();
+            for (OrderItemEntity item : orderItemRepository.findBySellerOrderIdIn(sellerOrderIds)) {
+                sellerItemsMap.computeIfAbsent(item.getSellerOrder().getId(), k -> new ArrayList<>()).add(item);
+            }
+            for (OrderStatusHistoryEntity h : historyRepository.findBySellerOrderIdInWithChangedByOrderByCreatedAtDesc(sellerOrderIds)) {
+                if (h.getSellerOrder() != null) {
+                    sellerHistoryMap.computeIfAbsent(h.getSellerOrder().getId(), k -> new ArrayList<>()).add(h);
+                }
+            }
         }
 
         return OrderMapper.toOrderResponse(order, sellerOrders, sellerItemsMap, orderHistory, sellerHistoryMap);

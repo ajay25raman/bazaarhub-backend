@@ -74,8 +74,7 @@ public class DeviceService {
         if (deviceId == null || deviceId.isBlank()) {
             return true;
         }
-        return userDeviceRepository.findByUserIdAndDeviceId(userId, deviceId.trim())
-                .map(UserDeviceEntity::isActive)
+        return userDeviceRepository.findActiveByUserIdAndDeviceId(userId, deviceId.trim())
                 .orElse(true);
     }
 

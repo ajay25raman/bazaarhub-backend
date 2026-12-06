@@ -1,6 +1,7 @@
 package com.bazaarhub.backend.identity.infrastructure.security;
 
 import com.bazaarhub.backend.identity.application.service.DeviceService;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,12 +57,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String jwt = authHeader.substring(BEARER_PREFIX.length()).trim();
 
         try {
-            if (jwtService.isTokenValid(jwt)) {
-                Long userId = jwtService.extractUserId(jwt);
+            Claims claims = jwtService.parseValidClaims(jwt).orElse(null);
+            if (claims != null) {
+                String subject = claims.getSubject();
+                Long userId = subject != null ? Long.parseLong(subject) : null;
 
                 if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     // Check if token is associated with a specific device session
-                    String deviceId = jwtService.extractDeviceId(jwt);
+                    String deviceId = claims.get("deviceId", String.class);
                     if (deviceId != null && !deviceService.isDeviceActive(userId, deviceId)) {
                         log.warn("[JWT FILTER] Rejected token: Device session '{}' for user ID '{}' has been deactivated/revoked",
                                 deviceId, userId);

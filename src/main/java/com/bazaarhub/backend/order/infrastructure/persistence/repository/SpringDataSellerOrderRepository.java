@@ -4,6 +4,8 @@ import com.bazaarhub.backend.order.domain.model.SellerOrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.SellerOrderEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -12,11 +14,16 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface SpringDataSellerOrderRepository extends JpaRepository<SellerOrderEntity, Long>, JpaSpecificationExecutor<SellerOrderEntity> {
+
+    @Override
+    @EntityGraph(attributePaths = {"order", "order.shippingAddress", "seller", "seller.store"})
+    Page<SellerOrderEntity> findAll(Specification<SellerOrderEntity> spec, Pageable pageable);
 
     Optional<SellerOrderEntity> findBySubOrderNumber(String subOrderNumber);
 
@@ -26,10 +33,18 @@ public interface SpringDataSellerOrderRepository extends JpaRepository<SellerOrd
 
     List<SellerOrderEntity> findByOrderId(Long orderId);
 
+    @Query("SELECT so FROM SellerOrderEntity so JOIN FETCH so.seller s LEFT JOIN FETCH s.store WHERE so.order.id = :orderId")
+    List<SellerOrderEntity> findByOrderIdWithSeller(@Param("orderId") Long orderId);
+
+    @Query("SELECT so.order.id, COUNT(so.id) FROM SellerOrderEntity so WHERE so.order.id IN :orderIds GROUP BY so.order.id")
+    List<Object[]> countByOrderIdInGroupByOrderId(@Param("orderIds") Collection<Long> orderIds);
+
     Optional<SellerOrderEntity> findByOrderIdAndSellerId(Long orderId, Long sellerId);
 
+    @EntityGraph(attributePaths = {"order", "order.shippingAddress", "seller", "seller.store"})
     Page<SellerOrderEntity> findBySellerId(Long sellerId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"order", "order.shippingAddress", "seller", "seller.store"})
     Page<SellerOrderEntity> findBySellerIdAndStatus(Long sellerId, SellerOrderStatus status, Pageable pageable);
 
     boolean existsBySubOrderNumber(String subOrderNumber);

@@ -14,6 +14,7 @@ import com.bazaarhub.backend.identity.infrastructure.persistence.repository.Spri
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,11 +32,20 @@ public class AdminProductService {
 
     private final SpringDataProductRepository productRepository;
     private final SpringDataUserRepository userRepository;
+    private final ProductAssociationBatchLoader batchLoader;
 
     public AdminProductService(SpringDataProductRepository productRepository,
                                SpringDataUserRepository userRepository) {
+        this(productRepository, userRepository, null);
+    }
+
+    @Autowired
+    public AdminProductService(SpringDataProductRepository productRepository,
+                               SpringDataUserRepository userRepository,
+                               ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.batchLoader = batchLoader;
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +84,8 @@ public class AdminProductService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        return productRepository.findAll(spec, pageable).map(ProductMapper::toSummary);
+        Page<ProductEntity> page = productRepository.findAll(spec, pageable);
+        return batchLoader != null ? batchLoader.toSummaryPage(page) : page.map(ProductMapper::toSummary);
     }
 
     @Transactional(readOnly = true)

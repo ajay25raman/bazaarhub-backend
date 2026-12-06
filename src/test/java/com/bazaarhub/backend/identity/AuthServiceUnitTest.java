@@ -69,10 +69,9 @@ class AuthServiceUnitTest {
                 .build();
 
         RoleEntity customerRole = RoleEntity.builder().id(1L).name("ROLE_CUSTOMER").build();
-        when(userRepository.existsByEmail("jane@example.com")).thenReturn(false);
-        when(userRepository.existsByPhone("+919876543210")).thenReturn(false);
+        when(userRepository.findExistingEmailOrPhone("jane@example.com", "+919876543210")).thenReturn(java.util.List.of());
         when(passwordEncoder.encode("StrongPass123!")).thenReturn("$2a$12$hashedPasswordExample");
-        when(roleRepository.findByName("ROLE_CUSTOMER")).thenReturn(Optional.of(customerRole));
+        when(roleRepository.findByNameWithPermissions("ROLE_CUSTOMER")).thenReturn(Optional.of(customerRole));
 
         UserEntity savedUser = UserEntity.builder()
                 .id(100L)
@@ -169,8 +168,8 @@ class AuthServiceUnitTest {
 
         when(userRepository.existsByEmail("jane@example.com")).thenReturn(false);
         when(passwordEncoder.encode("StrongPass123!")).thenReturn("$2a$12$hashedPasswordExample");
-        when(roleRepository.findByName("ROLE_CUSTOMER")).thenReturn(Optional.empty());
-        when(roleRepository.findByName("CUSTOMER")).thenReturn(Optional.empty());
+        when(roleRepository.findByNameWithPermissions("ROLE_CUSTOMER")).thenReturn(Optional.empty());
+        when(roleRepository.findByNameWithPermissions("CUSTOMER")).thenReturn(Optional.empty());
 
         com.bazaarhub.backend.identity.domain.exception.RoleNotFoundException ex = assertThrows(
                 com.bazaarhub.backend.identity.domain.exception.RoleNotFoundException.class,
@@ -179,6 +178,72 @@ class AuthServiceUnitTest {
 
         assertTrue(ex.getMessage().contains("ROLE_CUSTOMER"));
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Successful phone-only registration checks phone uniqueness only and saves user")
+    void testRegisterPhoneOnlySuccess() {
+        RegisterRequest request = RegisterRequest.builder()
+                .fullName("Phone User")
+                .phone("+919876543210")
+                .password("StrongPass123!")
+                .confirmPassword("StrongPass123!")
+                .build();
+
+        RoleEntity customerRole = RoleEntity.builder().id(1L).name("ROLE_CUSTOMER").build();
+        when(userRepository.existsByPhone("+919876543210")).thenReturn(false);
+        when(passwordEncoder.encode("StrongPass123!")).thenReturn("$2a$12$hashedPasswordExample");
+        when(roleRepository.findByNameWithPermissions("ROLE_CUSTOMER")).thenReturn(Optional.of(customerRole));
+
+        UserEntity savedUser = UserEntity.builder()
+                .id(101L)
+                .fullName("Phone User")
+                .phone("+919876543210")
+                .passwordHash("$2a$12$hashedPasswordExample")
+                .accountStatus(AccountStatus.ACTIVE)
+                .roles(Set.of(customerRole))
+                .createdAt(Instant.now())
+                .build();
+        when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
+
+        UserProfileResponse response = authService.register(request);
+
+        assertNotNull(response);
+        assertEquals(101L, response.getId());
+        assertEquals("+919876543210", response.getPhone());
+        verify(userRepository, never()).existsByEmail(anyString());
+    }
+
+    @Test
+    @DisplayName("Successful login via phone number uses direct phone lookup")
+    void testLoginPhoneSuccess() {
+        LoginRequest request = LoginRequest.builder()
+                .identifier("+919876543210")
+                .password("StrongPass123!")
+                .build();
+
+        RoleEntity role = RoleEntity.builder().id(1L).name("ROLE_CUSTOMER").permissions(Set.of()).build();
+        UserEntity user = UserEntity.builder()
+                .id(102L)
+                .fullName("Phone User")
+                .phone("+919876543210")
+                .passwordHash("$2a$12$hashedPassword")
+                .accountStatus(AccountStatus.ACTIVE)
+                .roles(Set.of(role))
+                .build();
+
+        when(userRepository.findByPhoneWithRolesAndPermissions("+919876543210"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("StrongPass123!", "$2a$12$hashedPassword")).thenReturn(true);
+        when(jwtService.generateAccessToken(eq(102L), any(), eq("+919876543210"), eq("Phone User"), any(), any(), any()))
+                .thenReturn("mock.phone.jwt");
+        when(jwtService.getAccessTokenExpiration()).thenReturn(86400000L);
+
+        AuthResponse authResponse = authService.login(request);
+
+        assertNotNull(authResponse);
+        assertEquals("mock.phone.jwt", authResponse.getAccessToken());
+        verify(userRepository).updateLastLoginAt(eq(102L), any(Instant.class));
     }
 
     @Test
@@ -200,7 +265,7 @@ class AuthServiceUnitTest {
                 .roles(Set.of(role))
                 .build();
 
-        when(userRepository.findByIdentifierWithRolesAndPermissions("jane@example.com"))
+        when(userRepository.findByEmailWithRolesAndPermissions("jane@example.com"))
                 .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("StrongPass123!", "$2a$12$hashedPassword")).thenReturn(true);
         when(jwtService.generateAccessToken(eq(100L), eq("jane@example.com"), any(), eq("Jane Doe"), any(), any(), any()))
@@ -216,7 +281,7 @@ class AuthServiceUnitTest {
         assertNotNull(authResponse.getUser());
         assertEquals("Jane Doe", authResponse.getUser().getFullName());
 
-        verify(userRepository).save(user);
+        verify(userRepository).updateLastLoginAt(eq(100L), any(Instant.class));
     }
 
     @Test
@@ -234,7 +299,7 @@ class AuthServiceUnitTest {
                 .accountStatus(AccountStatus.ACTIVE)
                 .build();
 
-        when(userRepository.findByIdentifierWithRolesAndPermissions("jane@example.com"))
+        when(userRepository.findByEmailWithRolesAndPermissions("jane@example.com"))
                 .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("WrongPassword", "$2a$12$hashedPassword")).thenReturn(false);
 
@@ -254,7 +319,7 @@ class AuthServiceUnitTest {
                 .password("AnyPassword")
                 .build();
 
-        when(userRepository.findByIdentifierWithRolesAndPermissions("unknown@example.com"))
+        when(userRepository.findByEmailWithRolesAndPermissions("unknown@example.com"))
                 .thenReturn(Optional.empty());
 
         InvalidCredentialsException ex = assertThrows(
@@ -279,7 +344,7 @@ class AuthServiceUnitTest {
                 .accountStatus(AccountStatus.BLOCKED)
                 .build();
 
-        when(userRepository.findByIdentifierWithRolesAndPermissions("blocked@example.com"))
+        when(userRepository.findByEmailWithRolesAndPermissions("blocked@example.com"))
                 .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Pass123!", "$2a$12$hashed")).thenReturn(true);
 

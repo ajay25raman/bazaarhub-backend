@@ -156,8 +156,7 @@ public class FcmHttpV1PushNotificationProvider implements PushNotificationProvid
 
     private void deactivateToken(String token) {
         try {
-            userDeviceRepository.findAll().stream()
-                    .filter(d -> token.equals(d.getPushToken()))
+            userDeviceRepository.findAllByPushToken(token)
                     .forEach(d -> {
                         d.setActive(false);
                         userDeviceRepository.save(d);

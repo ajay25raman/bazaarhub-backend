@@ -4,6 +4,8 @@ import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -16,6 +18,10 @@ import java.util.Optional;
 
 @Repository
 public interface SpringDataCategoryRepository extends JpaRepository<CategoryEntity, Long>, JpaSpecificationExecutor<CategoryEntity> {
+
+    @Override
+    @EntityGraph(attributePaths = {"parent"})
+    Page<CategoryEntity> findAll(Specification<CategoryEntity> spec, Pageable pageable);
 
     Optional<CategoryEntity> findBySlug(String slug);
 
@@ -35,9 +41,14 @@ public interface SpringDataCategoryRepository extends JpaRepository<CategoryEnti
 
     List<CategoryEntity> findByParentIsNullAndStatusOrderByDisplayOrderAscNameAsc(CatalogStatus status);
 
+    @EntityGraph(attributePaths = {"parent"})
     List<CategoryEntity> findByParentIdOrderByDisplayOrderAscNameAsc(Long parentId);
 
+    @EntityGraph(attributePaths = {"parent"})
     List<CategoryEntity> findByParentIdAndStatusOrderByDisplayOrderAscNameAsc(Long parentId, CatalogStatus status);
+
+    @Query("SELECT c.id, c.parent.id FROM CategoryEntity c WHERE c.status = :status")
+    List<Object[]> findIdAndParentIdByStatus(@Param("status") CatalogStatus status);
 
     List<CategoryEntity> findByStatusOrderByDisplayOrderAscNameAsc(CatalogStatus status);
 

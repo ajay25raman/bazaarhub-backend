@@ -128,15 +128,8 @@ class ProductDiscoveryServiceUnitTest {
     @Test
     @DisplayName("getProductsByCategory: should return products for active category")
     void getProductsByCategory_ValidCategory_Success() {
-        CategoryEntity category = CategoryEntity.builder()
-                .id(5L)
-                .name("Books")
-                .status(CatalogStatus.ACTIVE)
-                .build();
-
         ProductEntity product = createSampleProduct(20L, "Java 21 In Action");
 
-        when(categoryRepository.findByIdAndStatus(5L, CatalogStatus.ACTIVE)).thenReturn(Optional.of(category));
         when(productSearchService.getActiveCategoryHierarchyIds(5L)).thenReturn(Set.of(5L));
         when(productRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(product)));
@@ -152,7 +145,8 @@ class ProductDiscoveryServiceUnitTest {
     @Test
     @DisplayName("getProductsByCategory: should throw CategoryNotFoundException when category not found")
     void getProductsByCategory_CategoryNotFound_ThrowsException() {
-        when(categoryRepository.findByIdAndStatus(999L, CatalogStatus.ACTIVE)).thenReturn(Optional.empty());
+        when(productSearchService.getActiveCategoryHierarchyIds(999L))
+                .thenThrow(new CategoryNotFoundException(999L));
 
         assertThatThrownBy(() -> productDiscoveryService.getProductsByCategory(999L, PageRequest.of(0, 10)))
                 .isInstanceOf(CategoryNotFoundException.class);

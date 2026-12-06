@@ -5,6 +5,8 @@ import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -14,10 +16,16 @@ import java.util.Optional;
 @Repository
 public interface SpringDataProductRepository extends JpaRepository<ProductEntity, Long>, JpaSpecificationExecutor<ProductEntity> {
 
+    @Override
+    @EntityGraph(attributePaths = {"category", "brand", "seller", "seller.store"})
+    Page<ProductEntity> findAll(Specification<ProductEntity> spec, Pageable pageable);
+
     Optional<ProductEntity> findBySlug(String slug);
 
+    @EntityGraph(attributePaths = {"category", "brand", "seller", "seller.store", "reviewedBy"})
     Optional<ProductEntity> findByIdAndStatusAndApprovalStatus(Long id, ProductStatus status, ProductApprovalStatus approvalStatus);
 
+    @EntityGraph(attributePaths = {"category", "brand", "seller", "seller.store", "reviewedBy"})
     Optional<ProductEntity> findBySlugAndStatusAndApprovalStatus(String slug, ProductStatus status, ProductApprovalStatus approvalStatus);
 
     boolean existsBySlug(String slug);
