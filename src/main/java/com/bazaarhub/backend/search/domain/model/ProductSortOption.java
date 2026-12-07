@@ -1,7 +1,5 @@
 package com.bazaarhub.backend.search.domain.model;
 
-import java.util.Arrays;
-
 /**
  * Strict allowlist of safe sort options supported for public product search and discovery.
  */

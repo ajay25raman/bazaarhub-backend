@@ -7,7 +7,6 @@ import com.bazaarhub.backend.delivery.application.mapper.DeliveryMapper;
 import com.bazaarhub.backend.delivery.application.service.DeliveryTrackingServiceImpl;
 import com.bazaarhub.backend.delivery.domain.exception.InvalidDeliveryOperationException;
 import com.bazaarhub.backend.delivery.domain.exception.UnauthorizedDeliveryAccessException;
-import com.bazaarhub.backend.delivery.domain.model.DeliveryAssignmentStatus;
 import com.bazaarhub.backend.delivery.domain.model.ShipmentStatus;
 import com.bazaarhub.backend.delivery.infrastructure.adapter.GoogleMapsService;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.entity.DeliveryBoyEntity;

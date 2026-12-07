@@ -9,7 +9,6 @@ import com.bazaarhub.backend.catalog.application.dto.request.CategoryUpdateReque
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.BrandEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
-import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataBrandRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
@@ -41,8 +40,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -128,7 +125,7 @@ class CatalogControllerIntegrationTest {
         userRepository.deleteAll();
 
         // Ensure roles & permissions exist
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Default customer role")
@@ -362,7 +359,7 @@ class CatalogControllerIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(deactivateReq)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", containsString("active product(s) linked to it")));
 
         // Clear products
@@ -373,7 +370,7 @@ class CatalogControllerIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(deactivateReq)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", containsString("active subcategory/subcategories")));
 
         // Deactivate child first
@@ -518,7 +515,7 @@ class CatalogControllerIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(deactivateReq)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", containsString("active product(s) linked to it")));
 
         // Clear products

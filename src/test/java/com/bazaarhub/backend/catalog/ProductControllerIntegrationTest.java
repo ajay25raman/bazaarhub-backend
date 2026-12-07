@@ -44,7 +44,6 @@ import java.math.BigDecimal;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -106,7 +105,6 @@ class ProductControllerIntegrationTest {
     private String adminToken;
     private String seller1Token;
     private String seller2Token;
-    private String customerToken;
 
     private Long categoryId;
     private Long brandId;
@@ -153,7 +151,7 @@ class ProductControllerIntegrationTest {
         PermissionEntity prodModPerm = permissionRepository.findByName("PRODUCT_MODERATE")
                 .orElseGet(() -> permissionRepository.save(PermissionEntity.builder().name("PRODUCT_MODERATE").description("Moderate products").build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
@@ -171,7 +169,7 @@ class ProductControllerIntegrationTest {
                         .build()));
 
         // 2. Register & setup Customer
-        customerToken = registerAndLogin("Alice Customer", "alice@bazaarhub.com", "+919100000001", "Password123!");
+        registerAndLogin("Alice Customer", "alice@bazaarhub.com", "+919100000001", "Password123!");
 
         // 3. Register & setup Seller 1
         registerAndLogin("Bob Seller 1", "seller1@bazaarhub.com", "+919100000002", "Password123!");
@@ -299,15 +297,12 @@ class ProductControllerIntegrationTest {
                 .displayOrder(0)
                 .build();
 
-        MvcResult img1Result = mockMvc.perform(post("/api/v1/seller/products/" + productId + "/images")
+        mockMvc.perform(post("/api/v1/seller/products/" + productId + "/images")
                         .header("Authorization", "Bearer " + seller1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(image1Req)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.isPrimary", is(true)))
-                .andReturn();
-
-        Long image1Id = objectMapper.readTree(img1Result.getResponse().getContentAsString()).path("data").path("id").asLong();
+                .andExpect(jsonPath("$.data.isPrimary", is(true)));
 
         // Second image (isPrimary=false)
         ProductImageRequest image2Req = ProductImageRequest.builder()
@@ -353,16 +348,13 @@ class ProductControllerIntegrationTest {
                 .weight(new BigDecimal("0.221"))
                 .build();
 
-        MvcResult varResult = mockMvc.perform(post("/api/v1/seller/products/" + productId + "/variants")
+        mockMvc.perform(post("/api/v1/seller/products/" + productId + "/variants")
                         .header("Authorization", "Bearer " + seller1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(variantReq)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.sku", is("IPHONE15-256-NAT")))
-                .andExpect(jsonPath("$.data.sellingPrice", is(134900.00)))
-                .andReturn();
-
-        Long variantId = objectMapper.readTree(varResult.getResponse().getContentAsString()).path("data").path("id").asLong();
+                .andExpect(jsonPath("$.data.sellingPrice", is(134900.00)));
 
         // Variant with MRP < sellingPrice must fail with 400 Bad Request
         ProductVariantCreateRequest invalidPriceReq = ProductVariantCreateRequest.builder()

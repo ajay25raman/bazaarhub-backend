@@ -2,6 +2,7 @@ package com.bazaarhub.backend.order.infrastructure.persistence.repository;
 
 import com.bazaarhub.backend.order.domain.model.OrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -10,19 +11,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface SpringDataOrderRepository extends JpaRepository<OrderEntity, Long>, JpaSpecificationExecutor<OrderEntity> {
 
     @Override
     @EntityGraph(attributePaths = {"user"})
-    Page<OrderEntity> findAll(Specification<OrderEntity> spec, Pageable pageable);
+    @NonNull Page<OrderEntity> findAll(@NonNull Specification<OrderEntity> spec, @NonNull Pageable pageable);
 
     Optional<OrderEntity> findByOrderNumber(String orderNumber);
 

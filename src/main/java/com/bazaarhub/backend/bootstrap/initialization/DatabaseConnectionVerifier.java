@@ -1,5 +1,6 @@
 package com.bazaarhub.backend.bootstrap.initialization;
 
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,7 +59,7 @@ public class DatabaseConnectionVerifier implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         log.info("================================================================================");
         log.info("[DATABASE VERIFICATION] Initiating MariaDB connection verification...");
         log.info("[DATABASE VERIFICATION] Target Host: {}:{}", dbHost, dbPort);

@@ -15,7 +15,6 @@ import com.bazaarhub.backend.review.application.service.ProductReviewServiceImpl
 import com.bazaarhub.backend.review.domain.exception.DuplicateReviewException;
 import com.bazaarhub.backend.review.domain.exception.IneligibleReviewException;
 import com.bazaarhub.backend.review.domain.exception.InvalidReviewOperationException;
-import com.bazaarhub.backend.review.domain.exception.ReviewNotFoundException;
 import com.bazaarhub.backend.review.domain.exception.UnauthorizedReviewAccessException;
 import com.bazaarhub.backend.review.domain.model.ReviewStatus;
 import com.bazaarhub.backend.review.infrastructure.persistence.entity.ProductReviewEntity;
@@ -39,7 +38,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,7 +65,6 @@ class ProductReviewServiceUnitTest {
     private ProductReviewServiceImpl reviewService;
 
     private UserEntity customer;
-    private UserEntity anotherCustomer;
     private ProductEntity product;
     private ProductReviewEntity existingReview;
 
@@ -77,12 +74,6 @@ class ProductReviewServiceUnitTest {
                 .id(1L)
                 .fullName("Ajay Kumar")
                 .email("ajay@example.com")
-                .build();
-
-        anotherCustomer = UserEntity.builder()
-                .id(2L)
-                .fullName("Vijay Sharma")
-                .email("vijay@example.com")
                 .build();
 
         product = ProductEntity.builder()

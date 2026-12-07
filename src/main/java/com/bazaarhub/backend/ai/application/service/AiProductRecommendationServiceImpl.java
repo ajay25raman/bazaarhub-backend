@@ -1,9 +1,7 @@
 package com.bazaarhub.backend.ai.application.service;
 
 import com.bazaarhub.backend.ai.application.dto.response.AiProductRecommendationResponse;
-import com.bazaarhub.backend.ai.infrastructure.client.AiChatMessage;
 import com.bazaarhub.backend.ai.infrastructure.client.AiClient;
-import com.bazaarhub.backend.ai.infrastructure.client.AiCompletionResponse;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
@@ -16,8 +14,6 @@ import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.Sprin
 import com.bazaarhub.backend.inventory.infrastructure.persistence.entity.InventoryEntity;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;
 import com.bazaarhub.backend.review.infrastructure.persistence.repository.SpringDataProductReviewRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,31 +28,28 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class AiProductRecommendationServiceImpl implements AiProductRecommendationService {
 
-    private static final Logger log = LoggerFactory.getLogger(AiProductRecommendationServiceImpl.class);
-
     private final SpringDataProductRepository productRepository;
     private final SpringDataProductVariantRepository variantRepository;
     private final SpringDataInventoryRepository inventoryRepository;
     private final SpringDataProductImageRepository imageRepository;
     private final SpringDataProductReviewRepository reviewRepository;
-    private final AiClient aiClient;
 
     public AiProductRecommendationServiceImpl(SpringDataProductRepository productRepository,
-                                              SpringDataProductVariantRepository variantRepository,
-                                              SpringDataInventoryRepository inventoryRepository,
-                                              SpringDataProductImageRepository imageRepository,
-                                              SpringDataProductReviewRepository reviewRepository,
-                                              AiClient aiClient) {
+            SpringDataProductVariantRepository variantRepository,
+            SpringDataInventoryRepository inventoryRepository,
+            SpringDataProductImageRepository imageRepository,
+            SpringDataProductReviewRepository reviewRepository,
+            AiClient aiClient) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.inventoryRepository = inventoryRepository;
         this.imageRepository = imageRepository;
         this.reviewRepository = reviewRepository;
-        this.aiClient = aiClient;
     }
 
     @Override
-    public List<AiProductRecommendationResponse> getRecommendations(Long categoryId, Long authenticatedUserId, int limit) {
+    public List<AiProductRecommendationResponse> getRecommendations(Long categoryId, Long authenticatedUserId,
+            int limit) {
         int boundedLimit = Math.max(1, Math.min(limit, 30));
         Pageable pageable = PageRequest.of(0, boundedLimit * 2);
 
@@ -142,9 +135,11 @@ public class AiProductRecommendationServiceImpl implements AiProductRecommendati
         return recommendedItems;
     }
 
-    private String buildContextualReason(String categoryName, String brandName, Double rating, boolean isAuthenticated) {
+    private String buildContextualReason(String categoryName, String brandName, Double rating,
+            boolean isAuthenticated) {
         if (rating != null && rating >= 4.5) {
-            return String.format("Top-rated in %s with %s★ customer satisfaction and verified availability", categoryName, rating);
+            return String.format("Top-rated in %s with %s★ customer satisfaction and verified availability",
+                    categoryName, rating);
         }
         if (brandName != null && !brandName.isBlank()) {
             return String.format("Featured %s selection in %s with ready warehouse stock", brandName, categoryName);

@@ -7,7 +7,6 @@ import com.bazaarhub.backend.ai.domain.exception.AiDisabledException;
 import com.bazaarhub.backend.ai.domain.exception.UnauthorizedAiAccessException;
 import com.bazaarhub.backend.ai.infrastructure.client.AiClient;
 import com.bazaarhub.backend.ai.infrastructure.client.AiCompletionResponse;
-import com.bazaarhub.backend.ai.infrastructure.config.AiConfigurationProperties;
 import com.bazaarhub.backend.ai.infrastructure.persistence.entity.AiConversationEntity;
 import com.bazaarhub.backend.ai.infrastructure.persistence.entity.AiMessageEntity;
 import com.bazaarhub.backend.ai.infrastructure.persistence.repository.SpringDataAiConversationRepository;

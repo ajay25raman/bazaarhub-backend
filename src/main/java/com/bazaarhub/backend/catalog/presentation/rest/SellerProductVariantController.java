@@ -65,7 +65,7 @@ public class SellerProductVariantController {
             @PathVariable Long productId,
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal) {
         boolean isAdmin = principal != null && principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = principal != null ? principal.getId() : null;
         List<ProductVariantResponse> variants = variantService.getVariants(userId, productId, isAdmin);
         return ResponseEntity.ok(ApiResponse.ok(variants));
@@ -83,7 +83,7 @@ public class SellerProductVariantController {
             @PathVariable Long variantId,
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal) {
         boolean isAdmin = principal != null && principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = principal != null ? principal.getId() : null;
         ProductVariantResponse response = variantService.getVariant(userId, productId, variantId, isAdmin);
         return ResponseEntity.ok(ApiResponse.ok(response));

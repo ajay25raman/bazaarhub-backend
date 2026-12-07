@@ -18,8 +18,6 @@ import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -42,28 +40,35 @@ import java.util.Set;
 @Service
 public class ProductDiscoveryService {
 
-    private static final Logger log = LoggerFactory.getLogger(ProductDiscoveryService.class);
-
     private final SpringDataProductRepository productRepository;
-    private final SpringDataCategoryRepository categoryRepository;
     private final ProductSearchService productSearchService;
     private final ProductAssociationBatchLoader batchLoader;
 
     public ProductDiscoveryService(SpringDataProductRepository productRepository,
+                                   ProductSearchService productSearchService) {
+        this(productRepository, productSearchService, null);
+    }
+
+    public ProductDiscoveryService(SpringDataProductRepository productRepository,
                                    SpringDataCategoryRepository categoryRepository,
                                    ProductSearchService productSearchService) {
-        this(productRepository, categoryRepository, productSearchService, null);
+        this(productRepository, productSearchService, null);
     }
 
     @Autowired
     public ProductDiscoveryService(SpringDataProductRepository productRepository,
-                                   SpringDataCategoryRepository categoryRepository,
                                    ProductSearchService productSearchService,
                                    ProductAssociationBatchLoader batchLoader) {
         this.productRepository = productRepository;
-        this.categoryRepository = categoryRepository;
         this.productSearchService = productSearchService;
         this.batchLoader = batchLoader;
+    }
+
+    public ProductDiscoveryService(SpringDataProductRepository productRepository,
+                                   SpringDataCategoryRepository categoryRepository,
+                                   ProductSearchService productSearchService,
+                                   ProductAssociationBatchLoader batchLoader) {
+        this(productRepository, productSearchService, batchLoader);
     }
 
     /**

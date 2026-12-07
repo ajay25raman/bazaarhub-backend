@@ -9,6 +9,7 @@ import com.bazaarhub.backend.search.application.dto.response.ProductSearchResult
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -57,17 +58,17 @@ public final class SearchProductMapper {
 
             activeVariantCount = activeVariants.size();
 
-            minPrice = activeVariants.stream()
+            Optional<BigDecimal> minOpt = activeVariants.stream()
                     .map(ProductVariantEntity::getSellingPrice)
                     .filter(Objects::nonNull)
-                    .min(BigDecimal::compareTo)
-                    .orElse(null);
+                    .min(BigDecimal::compareTo);
+            minPrice = minOpt.isPresent() ? minOpt.get() : null;
 
-            maxPrice = activeVariants.stream()
+            Optional<BigDecimal> maxOpt = activeVariants.stream()
                     .map(ProductVariantEntity::getSellingPrice)
                     .filter(Objects::nonNull)
-                    .max(BigDecimal::compareTo)
-                    .orElse(null);
+                    .max(BigDecimal::compareTo);
+            maxPrice = maxOpt.isPresent() ? maxOpt.get() : null;
         }
 
         // 3. Category info

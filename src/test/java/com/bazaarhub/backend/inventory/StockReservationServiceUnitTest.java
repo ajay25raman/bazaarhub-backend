@@ -1,7 +1,6 @@
 package com.bazaarhub.backend.inventory;
 
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVariantEntity;
-import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductVariantRepository;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;
 import com.bazaarhub.backend.inventory.application.dto.request.StockReserveRequest;
@@ -11,7 +10,6 @@ import com.bazaarhub.backend.inventory.application.service.StockReservationServi
 import com.bazaarhub.backend.inventory.domain.exception.InsufficientStockException;
 import com.bazaarhub.backend.inventory.domain.exception.InvalidReservationStateException;
 import com.bazaarhub.backend.inventory.domain.exception.InvalidStockOperationException;
-import com.bazaarhub.backend.inventory.domain.exception.ReservationNotFoundException;
 import com.bazaarhub.backend.inventory.domain.model.MovementType;
 import com.bazaarhub.backend.inventory.domain.model.ReservationStatus;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.entity.InventoryEntity;
@@ -23,7 +21,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -44,8 +41,6 @@ class StockReservationServiceUnitTest {
     @Mock
     private SpringDataInventoryRepository inventoryRepository;
     @Mock
-    private SpringDataProductVariantRepository variantRepository;
-    @Mock
     private SpringDataUserRepository userRepository;
     @Mock
     private InventoryService inventoryService;
@@ -60,7 +55,7 @@ class StockReservationServiceUnitTest {
     @BeforeEach
     void setUp() {
         reservationService = new StockReservationService(
-                reservationRepository, inventoryRepository, variantRepository, userRepository, inventoryService);
+                reservationRepository, inventoryRepository, userRepository, inventoryService);
 
         customer = UserEntity.builder().id(20L).fullName("Alice Customer").email("alice@test.com").build();
 

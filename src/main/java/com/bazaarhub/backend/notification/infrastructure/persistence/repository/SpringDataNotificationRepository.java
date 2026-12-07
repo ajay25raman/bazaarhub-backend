@@ -9,12 +9,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.Optional;
 
-@Repository
 public interface SpringDataNotificationRepository extends JpaRepository<NotificationEntity, Long> {
 
     Page<NotificationEntity> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
@@ -29,8 +27,8 @@ public interface SpringDataNotificationRepository extends JpaRepository<Notifica
 
     @Modifying
     @Query("""
-        UPDATE NotificationEntity n 
-        SET n.read = true, n.readAt = :readAt, n.deliveryStatus = com.bazaarhub.backend.notification.domain.model.DeliveryStatus.READ 
+        UPDATE NotificationEntity n
+        SET n.read = true, n.readAt = :readAt, n.deliveryStatus = com.bazaarhub.backend.notification.domain.model.DeliveryStatus.READ
         WHERE n.user.id = :userId AND n.read = false
     """)
     int markAllAsReadForUser(@Param("userId") Long userId, @Param("readAt") Instant readAt);

@@ -16,18 +16,15 @@ import com.bazaarhub.backend.customer.infrastructure.persistence.repository.Spri
 import com.bazaarhub.backend.identity.domain.exception.UserNotFoundException;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;
-import com.bazaarhub.backend.inventory.application.dto.request.StockReserveRequest;
 import com.bazaarhub.backend.inventory.application.service.InventoryService;
 import com.bazaarhub.backend.inventory.application.service.StockReservationService;
 import com.bazaarhub.backend.inventory.domain.exception.InsufficientStockException;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;
 import com.bazaarhub.backend.order.application.dto.request.CancelOrderRequest;
 import com.bazaarhub.backend.order.application.dto.request.CreateOrderRequest;
-import com.bazaarhub.backend.order.application.dto.response.OrderResponse;
 import com.bazaarhub.backend.order.application.service.OrderService;
 import com.bazaarhub.backend.order.application.service.OrderStatusTransitionService;
 import com.bazaarhub.backend.order.domain.exception.InvalidOrderOperationException;
-import com.bazaarhub.backend.order.domain.exception.OrderNotFoundException;
 import com.bazaarhub.backend.order.domain.exception.UnauthorizedOrderAccessException;
 import com.bazaarhub.backend.order.domain.model.OrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
@@ -47,12 +44,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)

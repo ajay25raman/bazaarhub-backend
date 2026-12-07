@@ -164,7 +164,7 @@ class SellerProductCatalogSecurityIntegrationTest {
         PermissionEntity prodModPerm = permissionRepository.findByName("PRODUCT_MODERATE")
                 .orElseGet(() -> permissionRepository.save(PermissionEntity.builder().name("PRODUCT_MODERATE").description("Moderate products").build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")

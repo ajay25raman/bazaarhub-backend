@@ -33,7 +33,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.List;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -69,10 +68,8 @@ class AiIntegrationTest {
     @MockitoBean
     private AiClient aiClient;
 
-    private String customerToken;
     private String sellerToken;
     private String adminToken;
-    private UserEntity customerUser;
     private UserEntity sellerUser;
     private UserEntity adminUser;
 
@@ -84,7 +81,7 @@ class AiIntegrationTest {
         when(aiClient.getProviderName()).thenReturn("Groq-Mock");
         when(aiClient.getModelName()).thenReturn("openai/gpt-oss-20b");
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_SELLER").description("Seller").build()));
@@ -92,8 +89,7 @@ class AiIntegrationTest {
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_ADMIN").description("Admin").build()));
 
         // Customer
-        customerToken = registerAndLogin("ai.customer@bazaarhub.com", "Password@123", "AI Customer", "+919876543201");
-        customerUser = userRepository.findByEmail("ai.customer@bazaarhub.com").orElseThrow();
+        registerAndLogin("ai.customer@bazaarhub.com", "Password@123", "AI Customer", "+919876543201");
 
         // Seller
         registerAndLogin("ai.seller@bazaarhub.com", "Password@123", "AI Merchant", "+919876543202");

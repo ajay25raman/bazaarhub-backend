@@ -10,8 +10,6 @@ import com.bazaarhub.backend.support.application.dto.request.*;
 import com.bazaarhub.backend.support.domain.model.TicketCategory;
 import com.bazaarhub.backend.support.domain.model.TicketPriority;
 import com.bazaarhub.backend.support.domain.model.TicketStatus;
-import com.bazaarhub.backend.support.infrastructure.persistence.repository.SpringDataSupportMessageRepository;
-import com.bazaarhub.backend.support.infrastructure.persistence.repository.SpringDataSupportTicketRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -30,7 +28,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -55,20 +52,12 @@ class SupportTicketIntegrationTest {
     @Autowired
     private SpringDataRoleRepository roleRepository;
 
-    @Autowired
-    private SpringDataSupportTicketRepository ticketRepository;
-
-    @Autowired
-    private SpringDataSupportMessageRepository messageRepository;
-
     private String customerToken;
     private String secondCustomerToken;
     private String sellerToken;
     private String deliveryToken;
     private String adminToken;
 
-    private UserEntity customerUser;
-    private UserEntity secondCustomerUser;
     private UserEntity sellerUser;
     private UserEntity deliveryUser;
     private UserEntity adminUser;
@@ -77,7 +66,7 @@ class SupportTicketIntegrationTest {
     void setUp() throws Exception {
         cleanDatabase();
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_SELLER").description("Seller").build()));
@@ -88,11 +77,9 @@ class SupportTicketIntegrationTest {
 
         // 1. Customer 1
         customerToken = registerAndLogin("supp.customer1@bazaarhub.com", "Password@123", "Customer One", "+919876550001");
-        customerUser = userRepository.findByEmail("supp.customer1@bazaarhub.com").orElseThrow();
 
         // 2. Customer 2
         secondCustomerToken = registerAndLogin("supp.customer2@bazaarhub.com", "Password@123", "Customer Two", "+919876550002");
-        secondCustomerUser = userRepository.findByEmail("supp.customer2@bazaarhub.com").orElseThrow();
 
         // 3. Seller
         registerAndLogin("supp.seller@bazaarhub.com", "Password@123", "Merchant Suresh", "+919876550003");
@@ -254,16 +241,12 @@ class SupportTicketIntegrationTest {
                 .priority(TicketPriority.MEDIUM)
                 .build();
 
-        MvcResult sellerResult = mockMvc.perform(post("/api/v1/seller/tickets")
+        mockMvc.perform(post("/api/v1/seller/tickets")
                         .header("Authorization", "Bearer " + sellerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(sellerTicket)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.category").value("SELLER_ISSUE"))
-                .andReturn();
-
-        Long sellerTicketId = objectMapper.readTree(sellerResult.getResponse().getContentAsString())
-                .path("data").path("id").asLong();
+                .andExpect(jsonPath("$.data.category").value("SELLER_ISSUE"));
 
         // 2. Seller lists tickets
         mockMvc.perform(get("/api/v1/seller/tickets")

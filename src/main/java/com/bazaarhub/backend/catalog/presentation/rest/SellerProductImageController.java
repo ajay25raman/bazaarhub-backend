@@ -63,7 +63,7 @@ public class SellerProductImageController {
             @PathVariable Long productId,
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal) {
         boolean isAdmin = principal != null && principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = principal != null ? principal.getId() : null;
         List<ProductImageResponse> images = imageService.getImages(userId, productId, isAdmin);
         return ResponseEntity.ok(ApiResponse.ok(images));

@@ -18,7 +18,6 @@ import com.bazaarhub.backend.customer.infrastructure.persistence.entity.AddressE
 import com.bazaarhub.backend.customer.infrastructure.persistence.repository.SpringDataAddressRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
-import com.bazaarhub.backend.identity.domain.model.AccountStatus;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.PermissionEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.RoleEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
@@ -33,10 +32,8 @@ import com.bazaarhub.backend.order.application.dto.request.CancelOrderRequest;
 import com.bazaarhub.backend.order.application.dto.request.CreateOrderRequest;
 import com.bazaarhub.backend.order.application.dto.request.UpdateOrderStatusRequest;
 import com.bazaarhub.backend.order.domain.model.OrderStatus;
-import com.bazaarhub.backend.order.domain.model.SellerOrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.SellerOrderEntity;
-import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderItemRepository;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderRepository;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderStatusHistoryRepository;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataSellerOrderRepository;
@@ -58,7 +55,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
@@ -126,9 +122,6 @@ class OrderIntegrationTest {
     private SpringDataSellerOrderRepository sellerOrderRepository;
 
     @Autowired
-    private SpringDataOrderItemRepository orderItemRepository;
-
-    @Autowired
     private SpringDataOrderStatusHistoryRepository historyRepository;
 
     private String customer1Token;
@@ -140,7 +133,6 @@ class OrderIntegrationTest {
     private Long customer1Id;
     private Long customer2Id;
     private Long sellerAId;
-    private Long sellerBId;
 
     private AddressEntity customer1Address;
     private AddressEntity customer2Address;
@@ -188,7 +180,7 @@ class OrderIntegrationTest {
         PermissionEntity sellerOrderManage = ensurePermission("SELLER_ORDER_MANAGE", "Manage seller orders");
         PermissionEntity adminOrderManage = ensurePermission("ADMIN_ORDER_MANAGE", "Manage admin orders");
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
@@ -273,7 +265,6 @@ class OrderIntegrationTest {
                 .taxIdentifier("GSTIN22222222")
                 .approvalStatus(SellerApprovalStatus.APPROVED)
                 .build());
-        sellerBId = sellerB.getId();
         sellerBToken = login("sellerb@order.com", "Password@123");
 
         // 4. Register Admin
@@ -547,7 +538,7 @@ class OrderIntegrationTest {
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message", containsString("Insufficient stock")));
     }
 
@@ -663,7 +654,6 @@ class OrderIntegrationTest {
 
         JsonNode root = objectMapper.readTree(createResult.getResponse().getContentAsString());
         Long orderId = root.path("data").path("id").asLong();
-        String orderNumber = root.path("data").path("orderNumber").asText();
 
         // Verify reserved stock before cancellation
         InventoryEntity invBefore = inventoryRepository.findByVariantId(variantA1.getId()).orElseThrow();

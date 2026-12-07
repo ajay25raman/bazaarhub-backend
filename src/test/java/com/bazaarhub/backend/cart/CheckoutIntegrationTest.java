@@ -3,8 +3,6 @@ package com.bazaarhub.backend.cart;
 import com.bazaarhub.backend.cart.application.dto.request.AddToCartRequest;
 import com.bazaarhub.backend.cart.application.dto.request.CheckoutAddressRequest;
 import com.bazaarhub.backend.cart.application.dto.request.CheckoutValidateRequest;
-import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartItemRepository;
-import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartRepository;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
@@ -94,16 +92,9 @@ class CheckoutIntegrationTest {
     private SpringDataInventoryRepository inventoryRepository;
 
     @Autowired
-    private SpringDataCartRepository cartRepository;
-
-    @Autowired
-    private SpringDataCartItemRepository cartItemRepository;
-
-    @Autowired
     private SpringDataAddressRepository addressRepository;
 
     private String customer1Token;
-    private String customer2Token;
     private UserEntity customer1;
     private UserEntity customer2;
 
@@ -160,7 +151,7 @@ class CheckoutIntegrationTest {
         customer1Token = registerAndLogin("alice@checkout.com", "Password@123", "Alice Checkout", "+919876510001");
         customer1 = userRepository.findByEmail("alice@checkout.com").orElseThrow();
 
-        customer2Token = registerAndLogin("bob@checkout.com", "Password@123", "Bob Checkout", "+919876510002");
+        registerAndLogin("bob@checkout.com", "Password@123", "Bob Checkout", "+919876510002");
         customer2 = userRepository.findByEmail("bob@checkout.com").orElseThrow();
 
         // 3. Addresses
@@ -438,7 +429,7 @@ class CheckoutIntegrationTest {
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message", containsString("Cart is empty")));
     }

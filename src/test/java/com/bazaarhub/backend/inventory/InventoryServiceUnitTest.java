@@ -1,6 +1,5 @@
 package com.bazaarhub.backend.inventory;
 
-import com.bazaarhub.backend.catalog.domain.exception.ProductVariantNotFoundException;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;

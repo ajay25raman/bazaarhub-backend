@@ -6,7 +6,6 @@ import com.bazaarhub.backend.cart.application.dto.response.CartResponse;
 import com.bazaarhub.backend.cart.application.dto.response.CartSummaryResponse;
 import com.bazaarhub.backend.cart.application.mapper.CartMapper;
 import com.bazaarhub.backend.cart.domain.exception.CartItemNotFoundException;
-import com.bazaarhub.backend.cart.domain.exception.CartNotFoundException;
 import com.bazaarhub.backend.cart.domain.exception.InvalidCartOperationException;
 import com.bazaarhub.backend.cart.domain.exception.UnauthorizedCartAccessException;
 import com.bazaarhub.backend.cart.domain.model.CartStatus;
@@ -38,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Core application service managing the customer shopping cart lifecycle:

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -66,14 +67,14 @@ class ProductSearchServiceUnitTest {
         ProductEntity product = createSampleProduct(1L, "Laptop", "laptop-slug");
         Page<ProductEntity> productPage = new PageImpl<>(List.of(product));
 
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(productPage);
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class))).thenReturn(productPage);
 
         Page<ProductSearchResultDto> result = productSearchService.searchProducts(new ProductSearchRequest());
 
         assertThat(result).isNotNull();
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getName()).isEqualTo("Laptop");
-        verify(productRepository).findAll(any(Specification.class), any(Pageable.class));
+        verify(productRepository).findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class));
     }
 
     @Test
@@ -157,13 +158,13 @@ class ProductSearchServiceUnitTest {
         parentCat.setChildren(List.of(childCat));
 
         when(categoryRepository.findByIdAndStatus(10L, CatalogStatus.ACTIVE)).thenReturn(Optional.of(parentCat));
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class))).thenReturn(Page.empty());
 
         Page<ProductSearchResultDto> result = productSearchService.searchCategoryProducts(10L, new ProductSearchRequest());
 
         assertThat(result).isNotNull();
         verify(categoryRepository).findByIdAndStatus(10L, CatalogStatus.ACTIVE);
-        verify(productRepository).findAll(any(Specification.class), any(Pageable.class));
+        verify(productRepository).findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class));
     }
 
     @Test
@@ -189,7 +190,7 @@ class ProductSearchServiceUnitTest {
                 .reservedQuantity(5)
                 .build();
 
-        when(inventoryRepository.findAll(any(Specification.class))).thenReturn(List.of(inv1));
+        when(inventoryRepository.findAll(ArgumentMatchers.<Specification<InventoryEntity>>any())).thenReturn(List.of(inv1));
 
         Set<Long> inStockIds = productSearchService.resolveInStockProductIds(List.of(product1, product2));
 

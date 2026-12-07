@@ -15,7 +15,6 @@ import com.bazaarhub.backend.payment.infrastructure.gateway.PaymentGateway;
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.PaymentEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.RefundEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentRepository;
-import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentTransactionRepository;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataRefundRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,9 +42,6 @@ class PaymentWebhookServiceUnitTest {
 
     @Mock
     private SpringDataPaymentRepository paymentRepository;
-
-    @Mock
-    private SpringDataPaymentTransactionRepository transactionRepository;
 
     @Mock
     private SpringDataRefundRepository refundRepository;

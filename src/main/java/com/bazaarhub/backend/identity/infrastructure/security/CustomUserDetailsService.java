@@ -2,6 +2,7 @@ package com.bazaarhub.backend.identity.infrastructure.security;
 
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -22,7 +23,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    public @NonNull UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
         UserEntity user = userRepository.findByIdentifierWithRolesAndPermissions(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with identifier: " + username));
         return UserPrincipal.create(user);

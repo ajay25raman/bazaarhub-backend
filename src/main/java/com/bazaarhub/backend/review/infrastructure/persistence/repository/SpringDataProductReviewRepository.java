@@ -7,12 +7,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface SpringDataProductReviewRepository extends JpaRepository<ProductReviewEntity, Long> {
 
     Optional<ProductReviewEntity> findByProductIdAndUserId(Long productId, Long userId);
@@ -28,7 +26,7 @@ public interface SpringDataProductReviewRepository extends JpaRepository<Product
     Page<ProductReviewEntity> findByProductIdAndStatusAndRating(Long productId, ReviewStatus status, Integer rating, Pageable pageable);
 
     @Query("""
-        SELECT 
+        SELECT
             COUNT(r.id),
             COALESCE(AVG(r.rating), 0.0),
             COALESCE(SUM(CASE WHEN r.rating = 5 THEN 1 ELSE 0 END), 0),
@@ -50,7 +48,7 @@ public interface SpringDataProductReviewRepository extends JpaRepository<Product
 
     @Query("""
         SELECT r FROM ProductReviewEntity r
-        WHERE r.product.seller.user.id = :sellerUserId 
+        WHERE r.product.seller.user.id = :sellerUserId
           AND r.product.id = :productId
     """)
     Page<ProductReviewEntity> findBySellerUserIdAndProductId(

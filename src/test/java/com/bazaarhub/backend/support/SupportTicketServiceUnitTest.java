@@ -8,7 +8,6 @@ import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderRepository;
 import com.bazaarhub.backend.support.application.dto.request.AddTicketMessageRequest;
 import com.bazaarhub.backend.support.application.dto.request.CreateTicketRequest;
-import com.bazaarhub.backend.support.application.dto.request.UpdateTicketPriorityRequest;
 import com.bazaarhub.backend.support.application.dto.request.UpdateTicketStatusRequest;
 import com.bazaarhub.backend.support.application.dto.response.SupportMessageResponse;
 import com.bazaarhub.backend.support.application.dto.response.SupportTicketResponse;
@@ -17,7 +16,6 @@ import com.bazaarhub.backend.support.application.mapper.SupportMessageMapper;
 import com.bazaarhub.backend.support.application.mapper.SupportTicketMapper;
 import com.bazaarhub.backend.support.application.service.SupportTicketServiceImpl;
 import com.bazaarhub.backend.support.domain.exception.InvalidTicketOperationException;
-import com.bazaarhub.backend.support.domain.exception.SupportTicketNotFoundException;
 import com.bazaarhub.backend.support.domain.exception.UnauthorizedTicketAccessException;
 import com.bazaarhub.backend.support.domain.model.TicketCategory;
 import com.bazaarhub.backend.support.domain.model.TicketPriority;
@@ -34,13 +32,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,7 +71,6 @@ class SupportTicketServiceUnitTest {
     private SupportTicketServiceImpl ticketService;
 
     private UserEntity customer;
-    private UserEntity otherCustomer;
     private UserEntity agent;
     private UserEntity admin;
     private OrderEntity order;
@@ -90,13 +82,6 @@ class SupportTicketServiceUnitTest {
                 .email("customer@example.com")
                 .fullName("Customer Ajay")
                 .phone("+919876541001")
-                .build();
-
-        otherCustomer = UserEntity.builder()
-                .id(200L)
-                .email("other@example.com")
-                .fullName("Customer Bob")
-                .phone("+919876541002")
                 .build();
 
         agent = UserEntity.builder()

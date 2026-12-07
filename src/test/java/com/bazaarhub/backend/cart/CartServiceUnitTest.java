@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,7 +42,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -164,7 +164,7 @@ class CartServiceUnitTest {
         when(cartItemRepository.findByCartIdAndVariantId(100L, 30L)).thenReturn(Optional.empty());
         when(cartItemRepository.save(any(CartItemEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(cartRepository.save(any(CartEntity.class))).thenReturn(cart);
-        when(inventoryRepository.findAll(any(Specification.class))).thenReturn(List.of(inventory));
+        when(inventoryRepository.findAll(ArgumentMatchers.<Specification<InventoryEntity>>any())).thenReturn(List.of(inventory));
 
         AddToCartRequest request = AddToCartRequest.builder()
                 .variantId(30L)
@@ -198,7 +198,7 @@ class CartServiceUnitTest {
         when(cartItemRepository.findByCartIdAndVariantId(100L, 30L)).thenReturn(Optional.of(existingItem));
         when(cartItemRepository.save(any(CartItemEntity.class))).thenReturn(existingItem);
         when(cartRepository.save(any(CartEntity.class))).thenReturn(cart);
-        when(inventoryRepository.findAll(any(Specification.class))).thenReturn(List.of(inventory));
+        when(inventoryRepository.findAll(ArgumentMatchers.<Specification<InventoryEntity>>any())).thenReturn(List.of(inventory));
 
         AddToCartRequest request = AddToCartRequest.builder()
                 .variantId(30L)
@@ -294,7 +294,7 @@ class CartServiceUnitTest {
         when(inventoryRepository.findByVariantId(30L)).thenReturn(Optional.of(inventory));
         when(cartItemRepository.save(any(CartItemEntity.class))).thenReturn(item);
         when(cartRepository.save(any(CartEntity.class))).thenReturn(cart);
-        when(inventoryRepository.findAll(any(Specification.class))).thenReturn(List.of(inventory));
+        when(inventoryRepository.findAll(ArgumentMatchers.<Specification<InventoryEntity>>any())).thenReturn(List.of(inventory));
 
         UpdateCartItemQuantityRequest request = new UpdateCartItemQuantityRequest(4);
 
@@ -416,7 +416,7 @@ class CartServiceUnitTest {
         cart.getItems().add(item);
 
         when(cartRepository.findByUserIdAndStatusWithItems(1L, CartStatus.ACTIVE)).thenReturn(Optional.of(cart));
-        when(inventoryRepository.findAll(any(Specification.class))).thenReturn(List.of(inventory));
+        when(inventoryRepository.findAll(ArgumentMatchers.<Specification<InventoryEntity>>any())).thenReturn(List.of(inventory));
 
         CartSummaryResponse summary = cartService.getCartSummary(1L);
 

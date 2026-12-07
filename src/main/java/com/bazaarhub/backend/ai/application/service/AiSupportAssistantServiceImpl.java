@@ -156,7 +156,7 @@ public class AiSupportAssistantServiceImpl implements AiSupportAssistantService 
 
         } catch (Exception ex) {
             log.warn("[AI ASSISTANT FALLBACK] AI completion failed ({}), using deterministic fallback response", ex.getMessage());
-            replyText = generateDeterministicFallback(cleanMessage, orderSummary, suggestedCategory);
+            replyText = generateDeterministicFallback(orderSummary, suggestedCategory);
             modelName = "bazaarhub-fallback-assistant";
         }
 
@@ -212,7 +212,7 @@ public class AiSupportAssistantServiceImpl implements AiSupportAssistantService 
         return "OTHER";
     }
 
-    private String generateDeterministicFallback(String message, String orderSummary, String category) {
+    private String generateDeterministicFallback(String orderSummary, String category) {
         if (orderSummary != null) {
             return String.format("Here is the latest verified status for your order: %s. If you need further assistance with your shipment, please create a ticket under category %s or contact human support.", orderSummary, category);
         }

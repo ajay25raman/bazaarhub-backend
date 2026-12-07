@@ -10,7 +10,6 @@ import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVa
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductVariantRepository;
 import com.bazaarhub.backend.inventory.application.dto.response.PublicStockAvailabilityResponse;
-import com.bazaarhub.backend.inventory.application.mapper.InventoryMapper;
 import com.bazaarhub.backend.inventory.domain.model.StockAvailabilityStatus;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.entity.InventoryEntity;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;

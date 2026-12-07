@@ -10,7 +10,6 @@ import com.bazaarhub.backend.delivery.infrastructure.persistence.entity.Delivery
 import com.bazaarhub.backend.delivery.infrastructure.persistence.entity.ShipmentEntity;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryAssignmentRepository;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryBoyRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryTrackingRepository;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataShipmentRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
@@ -42,7 +41,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Set;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -98,17 +96,12 @@ class DeliveryBoyControllerIntegrationTest {
     private SpringDataDeliveryAssignmentRepository deliveryAssignmentRepository;
 
     @Autowired
-    private SpringDataDeliveryTrackingRepository deliveryTrackingRepository;
-
-    @Autowired
     private DeliveryOtpService deliveryOtpService;
 
     private String riderToken;
-    private Long riderUserId;
     private Long riderDeliveryBoyId;
 
     private String secondRiderToken;
-    private Long secondRiderUserId;
 
     private String adminToken;
     private String customerToken;
@@ -150,7 +143,7 @@ class DeliveryBoyControllerIntegrationTest {
         jdbcTemplate.execute("DELETE FROM users");
 
         // 1. Ensure Roles
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity deliveryRole = roleRepository.findByName("ROLE_DELIVERY")
@@ -175,7 +168,6 @@ class DeliveryBoyControllerIntegrationTest {
         UserEntity riderUser = userRepository.findByIdentifierWithRolesAndPermissions("rider.delivery@bazaarhub.com").orElseThrow();
         riderUser.getRoles().add(deliveryRole);
         userRepository.save(riderUser);
-        riderUserId = riderUser.getId();
         riderToken = login("rider.delivery@bazaarhub.com", "RiderPass123!");
 
         DeliveryBoyEntity riderEntity = deliveryBoyRepository.save(DeliveryBoyEntity.builder()
@@ -190,7 +182,6 @@ class DeliveryBoyControllerIntegrationTest {
         // 5. Candidate Rider (for onboard test)
         registerAndLogin("Candidate Rider", "new.rider@bazaarhub.com", "+919300000004", "NewRider123!");
         secondRiderToken = login("new.rider@bazaarhub.com", "NewRider123!");
-        secondRiderUserId = userRepository.findByIdentifierWithRolesAndPermissions("new.rider@bazaarhub.com").orElseThrow().getId();
 
         // 6. Seed Seller, Order & Shipment
         registerAndLogin("Seller Sam", "seller.dispatch@bazaarhub.com", "+919300000005", "SellerPass123!");

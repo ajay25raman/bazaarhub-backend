@@ -3,11 +3,8 @@ package com.bazaarhub.backend.payment;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;
 import com.bazaarhub.backend.order.application.service.OrderStatusTransitionService;
-import com.bazaarhub.backend.order.domain.exception.OrderNotFoundException;
 import com.bazaarhub.backend.order.domain.model.OrderStatus;
-import com.bazaarhub.backend.order.domain.model.SellerOrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
-import com.bazaarhub.backend.order.infrastructure.persistence.entity.SellerOrderEntity;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderRepository;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataSellerOrderRepository;
 import com.bazaarhub.backend.payment.application.dto.request.CollectCodPaymentRequest;
@@ -19,7 +16,6 @@ import com.bazaarhub.backend.payment.application.dto.response.RazorpayOrderCheck
 import com.bazaarhub.backend.payment.application.mapper.PaymentMapper;
 import com.bazaarhub.backend.payment.application.service.PaymentServiceImpl;
 import com.bazaarhub.backend.payment.domain.exception.InvalidPaymentOperationException;
-import com.bazaarhub.backend.payment.domain.exception.PaymentNotFoundException;
 import com.bazaarhub.backend.payment.domain.exception.PaymentVerificationException;
 import com.bazaarhub.backend.payment.domain.exception.UnauthorizedPaymentAccessException;
 import com.bazaarhub.backend.payment.domain.model.PaymentStatus;
@@ -30,7 +26,6 @@ import com.bazaarhub.backend.payment.infrastructure.gateway.model.RazorpayOrderR
 import com.bazaarhub.backend.payment.infrastructure.gateway.model.RazorpayPaymentDetails;
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.PaymentEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentRepository;
-import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,9 +36,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -55,9 +48,6 @@ class PaymentServiceUnitTest {
 
     @Mock
     private SpringDataPaymentRepository paymentRepository;
-
-    @Mock
-    private SpringDataPaymentTransactionRepository transactionRepository;
 
     @Mock
     private SpringDataOrderRepository orderRepository;
