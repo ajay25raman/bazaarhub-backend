@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Verifies global clamping of pageable requests across REST controllers, ensuring protection
  * against memory exhaustion (DoS) while preserving 0-indexed pagination, sorting, and backward compatibility.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pagination_limit_test;MODE=MariaDB;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public class PaginationLimitSecurityIntegrationTest {
