@@ -1,14 +1,31 @@
 package com.bazaarhub.backend.identity;
 
+import com.bazaarhub.backend.identity.application.service.DeviceService;
+import com.bazaarhub.backend.identity.infrastructure.security.CustomUserDetailsService;
+import com.bazaarhub.backend.identity.infrastructure.security.JwtAuthenticationFilter;
 import com.bazaarhub.backend.identity.infrastructure.security.JwtService;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.RequiredTypeException;
+import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class JwtServiceTest {
 
@@ -90,5 +107,99 @@ class JwtServiceTest {
         assertFalse(jwtService.isTokenValid("not.a.valid.jwt.token"));
         assertFalse(jwtService.isTokenValid(""));
         assertFalse(jwtService.isTokenValid(null));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("Malformed non-list roles or permissions claims throw RequiredTypeException")
+    void testMalformedNonListRolesOrPermissionsThrowTypeError() {
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        Date now = new Date();
+        Date exp = new Date(now.getTime() + 60_000L);
+
+        String nonListRolesToken = Jwts.builder()
+                .subject("42")
+                .issuer("bazaarhub-backend")
+                .issuedAt(now)
+                .expiration(exp)
+                .claim("roles", "ROLE_ADMIN")
+                .signWith(key)
+                .compact();
+
+        String nonListPermissionsToken = Jwts.builder()
+                .subject("42")
+                .issuer("bazaarhub-backend")
+                .issuedAt(now)
+                .expiration(exp)
+                .claim("permissions", 12345)
+                .signWith(key)
+                .compact();
+
+        assertThrows(RequiredTypeException.class, () -> jwtService.extractRoles(nonListRolesToken));
+        assertThrows(RequiredTypeException.class, () -> jwtService.extractPermissions(nonListPermissionsToken));
+    }
+
+    @Test
+    @DisplayName("Roles or permissions lists with non-string elements throw RequiredTypeException")
+    void testMalformedListElementInRolesOrPermissionsThrowsTypeError() {
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        Date now = new Date();
+        Date exp = new Date(now.getTime() + 60_000L);
+
+        String badRolesElementToken = Jwts.builder()
+                .subject("42")
+                .issuer("bazaarhub-backend")
+                .issuedAt(now)
+                .expiration(exp)
+                .claim("roles", List.of("ROLE_CUSTOMER", 99))
+                .signWith(key)
+                .compact();
+
+        String badPermissionsElementToken = Jwts.builder()
+                .subject("42")
+                .issuer("bazaarhub-backend")
+                .issuedAt(now)
+                .expiration(exp)
+                .claim("permissions", List.of(123))
+                .signWith(key)
+                .compact();
+
+        assertThrows(RequiredTypeException.class, () -> jwtService.extractRoles(badRolesElementToken));
+        assertThrows(RequiredTypeException.class, () -> jwtService.extractPermissions(badPermissionsElementToken));
+    }
+
+    @Test
+    @DisplayName("JwtAuthenticationFilter rejects malformed non-string deviceId claim without authenticating")
+    void testJwtFilterRejectsMalformedDeviceIdClaim() throws Exception {
+        SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+        Date now = new Date();
+        String badDeviceIdToken = Jwts.builder()
+                .subject("42")
+                .issuer("bazaarhub-backend")
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + 60_000L))
+                .claim("deviceId", 12345)
+                .signWith(key)
+                .compact();
+
+        CustomUserDetailsService userDetailsService = mock(CustomUserDetailsService.class);
+        DeviceService deviceService = mock(DeviceService.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, userDetailsService, deviceService);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer " + badDeviceIdToken);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(deviceService);
+        verifyNoInteractions(userDetailsService);
+        verify(chain).doFilter(request, response);
     }
 }

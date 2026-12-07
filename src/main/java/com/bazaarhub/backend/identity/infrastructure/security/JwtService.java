@@ -3,6 +3,7 @@ package com.bazaarhub.backend.identity.infrastructure.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.RequiredTypeException;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
@@ -98,20 +99,31 @@ public class JwtService {
         return claims.get("deviceId", String.class);
     }
 
-    @SuppressWarnings("unchecked")
     public List<String> extractRoles(String token) {
         Claims claims = extractAllClaims(token);
-        List<?> roles = claims.get("roles", List.class);
-        if (roles == null) return Collections.emptyList();
-        return (List<String>) roles;
+        return extractStringListClaim(claims, "roles");
     }
 
-    @SuppressWarnings("unchecked")
     public List<String> extractPermissions(String token) {
         Claims claims = extractAllClaims(token);
-        List<?> permissions = claims.get("permissions", List.class);
-        if (permissions == null) return Collections.emptyList();
-        return (List<String>) permissions;
+        return extractStringListClaim(claims, "permissions");
+    }
+
+    private List<String> extractStringListClaim(Claims claims, String claimName) {
+        List<?> rawList = claims.get(claimName, List.class);
+        if (rawList == null) {
+            return Collections.emptyList();
+        }
+        List<String> values = new ArrayList<>(rawList.size());
+        for (Object item : rawList) {
+            if (!(item instanceof String text)) {
+                throw new RequiredTypeException(
+                        "Expected String element in claim '" + claimName + "' but found: "
+                                + (item != null ? item.getClass().getName() : "null"));
+            }
+            values.add(text);
+        }
+        return values;
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
