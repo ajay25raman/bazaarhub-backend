@@ -22,7 +22,6 @@ import com.bazaarhub.backend.payment.infrastructure.gateway.model.RazorpayRefund
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.PaymentEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.RefundEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentRepository;
-import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentTransactionRepository;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataRefundRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -92,9 +91,6 @@ class AdminPaymentIntegrationTest {
     private SpringDataPaymentRepository paymentRepository;
 
     @Autowired
-    private SpringDataPaymentTransactionRepository transactionRepository;
-
-    @Autowired
     private SpringDataRefundRepository refundRepository;
 
     @MockitoBean
@@ -151,7 +147,7 @@ class AdminPaymentIntegrationTest {
         PermissionEntity refundManage = permissionRepository.findByName("REFUND_MANAGE")
                 .orElseGet(() -> permissionRepository.save(PermissionEntity.builder().name("REFUND_MANAGE").description("Manage refunds").build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity adminRole = roleRepository.findByName("ROLE_ADMIN")

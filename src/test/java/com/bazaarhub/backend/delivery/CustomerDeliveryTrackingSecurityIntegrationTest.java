@@ -5,7 +5,6 @@ import com.bazaarhub.backend.customer.infrastructure.persistence.repository.Spri
 import com.bazaarhub.backend.delivery.application.dto.request.AdminVerifyDeliveryBoyRequest;
 import com.bazaarhub.backend.delivery.application.dto.request.DeliveryBoyOnboardRequest;
 import com.bazaarhub.backend.delivery.domain.model.DeliveryAssignmentStatus;
-import com.bazaarhub.backend.delivery.domain.model.DeliveryBoyAvailabilityStatus;
 import com.bazaarhub.backend.delivery.domain.model.DeliveryBoyVerificationStatus;
 import com.bazaarhub.backend.delivery.domain.model.ShipmentStatus;
 import com.bazaarhub.backend.delivery.domain.model.VehicleType;
@@ -111,8 +110,6 @@ public class CustomerDeliveryTrackingSecurityIntegrationTest {
 
     private UserEntity ownerCustomer;
     private UserEntity attackerCustomer;
-    private UserEntity assignedRiderUser;
-    private UserEntity unassignedRiderUser;
     private UserEntity adminUser;
 
     private DeliveryBoyEntity assignedDeliveryBoy;
@@ -126,13 +123,13 @@ public class CustomerDeliveryTrackingSecurityIntegrationTest {
         cleanDatabase();
 
         // 1. Ensure Roles Exist
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
                         .build()));
 
-        RoleEntity deliveryRole = roleRepository.findByName("ROLE_DELIVERY")
+        roleRepository.findByName("ROLE_DELIVERY")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_DELIVERY")
                         .description("Delivery Partner")
@@ -159,14 +156,12 @@ public class CustomerDeliveryTrackingSecurityIntegrationTest {
 
         // 4. Onboard and Verify Assigned Delivery Partner
         assignedRiderToken = registerAndLogin("assigned@rider.com", "Password@123", "Assigned Rider", "+919876543104");
-        assignedRiderUser = userRepository.findByEmail("assigned@rider.com").orElseThrow();
         long assignedRiderDbId = onboardAndVerifyRider(assignedRiderToken, adminToken, "MH-01-AB-1111");
         assignedRiderToken = login("assigned@rider.com", "Password@123");
         assignedDeliveryBoy = deliveryBoyRepository.findById(assignedRiderDbId).orElseThrow();
 
         // 5. Onboard and Verify Unassigned Delivery Partner
         unassignedRiderToken = registerAndLogin("unassigned@rider.com", "Password@123", "Unassigned Rider", "+919876543105");
-        unassignedRiderUser = userRepository.findByEmail("unassigned@rider.com").orElseThrow();
         long unassignedRiderDbId = onboardAndVerifyRider(unassignedRiderToken, adminToken, "MH-01-AB-2222");
         unassignedRiderToken = login("unassigned@rider.com", "Password@123");
         unassignedDeliveryBoy = deliveryBoyRepository.findById(unassignedRiderDbId).orElseThrow();

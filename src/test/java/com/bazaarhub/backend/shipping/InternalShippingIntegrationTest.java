@@ -2,11 +2,6 @@ package com.bazaarhub.backend.shipping;
 
 import com.bazaarhub.backend.customer.infrastructure.persistence.entity.AddressEntity;
 import com.bazaarhub.backend.customer.infrastructure.persistence.repository.SpringDataAddressRepository;
-import com.bazaarhub.backend.delivery.domain.model.ShipmentStatus;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryAssignmentRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryBoyRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryTrackingRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataShipmentRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.RoleEntity;
@@ -90,9 +85,6 @@ class InternalShippingIntegrationTest {
     @Autowired
     private SpringDataSellerOrderRepository sellerOrderRepository;
 
-    @Autowired
-    private SpringDataShipmentRepository shipmentRepository;
-
     private String customerToken;
     private String sellerToken;
     private String adminToken;
@@ -110,7 +102,7 @@ class InternalShippingIntegrationTest {
         cleanDatabase();
 
         // Ensure roles exist
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")

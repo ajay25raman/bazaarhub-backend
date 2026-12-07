@@ -3,7 +3,6 @@ package com.bazaarhub.backend.ai;
 import com.bazaarhub.backend.ai.application.dto.response.AiProductRecommendationResponse;
 import com.bazaarhub.backend.ai.application.service.AiProductRecommendationServiceImpl;
 import com.bazaarhub.backend.ai.infrastructure.client.AiClient;
-import com.bazaarhub.backend.ai.infrastructure.client.AiCompletionResponse;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
@@ -31,9 +30,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)

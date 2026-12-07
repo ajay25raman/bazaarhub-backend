@@ -16,9 +16,7 @@ import com.bazaarhub.backend.shipping.domain.model.TrackingMilestone;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

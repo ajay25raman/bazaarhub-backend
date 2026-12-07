@@ -6,8 +6,6 @@ import com.bazaarhub.backend.delivery.application.dto.request.*;
 import com.bazaarhub.backend.delivery.application.service.DeliveryOtpService;
 import com.bazaarhub.backend.delivery.domain.model.*;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryAssignmentRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryBoyRepository;
-import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryTrackingRepository;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataShipmentRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
@@ -39,11 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
 
-import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -85,13 +79,7 @@ class DeliveryIntegrationTest {
     private SpringDataShipmentRepository shipmentRepository;
 
     @Autowired
-    private SpringDataDeliveryBoyRepository deliveryBoyRepository;
-
-    @Autowired
     private SpringDataDeliveryAssignmentRepository deliveryAssignmentRepository;
-
-    @Autowired
-    private SpringDataDeliveryTrackingRepository deliveryTrackingRepository;
 
     @Autowired
     private DeliveryOtpService deliveryOtpService;
@@ -100,7 +88,6 @@ class DeliveryIntegrationTest {
     private String adminToken;
     private String customerToken;
 
-    private UserEntity riderUser;
     private UserEntity adminUser;
     private UserEntity customerUser;
 
@@ -113,13 +100,13 @@ class DeliveryIntegrationTest {
         cleanDatabase();
 
         // Ensure roles exist
-        RoleEntity deliveryRole = roleRepository.findByName("ROLE_DELIVERY")
+        roleRepository.findByName("ROLE_DELIVERY")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_DELIVERY")
                         .description("Delivery Partner")
                         .build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
@@ -137,7 +124,6 @@ class DeliveryIntegrationTest {
 
         // Register Rider (Normal user to onboard)
         riderToken = registerAndLogin("rider@delivery.com", "Password@123", "Rajesh Rider", "+919876543002");
-        riderUser = userRepository.findByEmail("rider@delivery.com").orElseThrow();
 
         // Register Admin and assign ROLE_ADMIN via JDBC
         registerAndLogin("admin@delivery.com", "Password@123", "Super Admin", "+919876543003");

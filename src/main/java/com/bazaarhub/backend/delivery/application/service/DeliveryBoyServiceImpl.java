@@ -11,7 +11,6 @@ import com.bazaarhub.backend.delivery.domain.model.DeliveryBoyVerificationStatus
 import com.bazaarhub.backend.delivery.infrastructure.persistence.entity.DeliveryBoyEntity;
 import com.bazaarhub.backend.delivery.infrastructure.persistence.repository.SpringDataDeliveryBoyRepository;
 import com.bazaarhub.backend.identity.domain.exception.UserNotFoundException;
-import com.bazaarhub.backend.identity.infrastructure.persistence.entity.RoleEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataRoleRepository;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;

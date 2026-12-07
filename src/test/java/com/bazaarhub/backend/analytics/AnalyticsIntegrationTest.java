@@ -59,7 +59,6 @@ class AnalyticsIntegrationTest {
     private String customerToken;
     private String sellerToken;
     private String adminToken;
-    private UserEntity customerUser;
     private UserEntity sellerUser;
     private UserEntity adminUser;
 
@@ -67,7 +66,7 @@ class AnalyticsIntegrationTest {
     void setUp() throws Exception {
         cleanDatabase();
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_SELLER").description("Seller").build()));
@@ -76,7 +75,6 @@ class AnalyticsIntegrationTest {
 
         // Customer
         customerToken = registerAndLogin("an.customer@bazaarhub.com", "Password@123", "Analytics Customer", "+919876543301");
-        customerUser = userRepository.findByEmail("an.customer@bazaarhub.com").orElseThrow();
 
         // Seller
         registerAndLogin("an.seller@bazaarhub.com", "Password@123", "Analytics Merchant", "+919876543302");

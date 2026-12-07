@@ -10,8 +10,6 @@ import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.Sprin
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductVariantRepository;
 import com.bazaarhub.backend.customer.application.dto.request.*;
-import com.bazaarhub.backend.customer.infrastructure.persistence.repository.SpringDataAddressRepository;
-import com.bazaarhub.backend.customer.infrastructure.persistence.repository.SpringDataCustomerProfileRepository;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.PermissionEntity;
@@ -26,8 +24,6 @@ import com.bazaarhub.backend.seller.infrastructure.persistence.entity.SellerEnti
 import com.bazaarhub.backend.seller.infrastructure.persistence.repository.SpringDataSellerRepository;
 import com.bazaarhub.backend.wishlist.application.dto.request.AddWishlistItemRequest;
 import com.bazaarhub.backend.wishlist.application.dto.request.WishlistUpdateRequest;
-import com.bazaarhub.backend.wishlist.infrastructure.persistence.repository.SpringDataWishlistItemRepository;
-import com.bazaarhub.backend.wishlist.infrastructure.persistence.repository.SpringDataWishlistRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,12 +40,9 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -81,18 +74,6 @@ class CustomerIntegrationTest {
     private SpringDataUserDeviceRepository userDeviceRepository;
 
     @Autowired
-    private SpringDataCustomerProfileRepository profileRepository;
-
-    @Autowired
-    private SpringDataAddressRepository addressRepository;
-
-    @Autowired
-    private SpringDataWishlistRepository wishlistRepository;
-
-    @Autowired
-    private SpringDataWishlistItemRepository wishlistItemRepository;
-
-    @Autowired
     private SpringDataProductRepository productRepository;
 
     @Autowired
@@ -109,8 +90,6 @@ class CustomerIntegrationTest {
 
     private String customer1Token;
     private String customer2Token;
-    private Long customer1Id;
-    private Long customer2Id;
     private Long activeProductId;
 
     @BeforeEach
@@ -153,7 +132,7 @@ class CustomerIntegrationTest {
         PermissionEntity wishlistUpdate = permissionRepository.findByName("WISHLIST_UPDATE")
                 .orElseGet(() -> permissionRepository.save(PermissionEntity.builder().name("WISHLIST_UPDATE").description("Update wishlist").build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
@@ -162,11 +141,9 @@ class CustomerIntegrationTest {
 
         // Register Customer 1
         customer1Token = registerAndLogin("alice@customer.com", "Password@123", "Alice Johnson", "+919876543210");
-        customer1Id = userRepository.findByEmail("alice@customer.com").orElseThrow().getId();
 
         // Register Customer 2
         customer2Token = registerAndLogin("bob@customer.com", "Password@123", "Bob Smith", "+919876543211");
-        customer2Id = userRepository.findByEmail("bob@customer.com").orElseThrow().getId();
 
         // Create category and active product
         CategoryEntity category = categoryRepository.save(CategoryEntity.builder()

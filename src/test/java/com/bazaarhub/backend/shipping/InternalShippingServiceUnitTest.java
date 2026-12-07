@@ -28,7 +28,6 @@ import com.bazaarhub.backend.shipping.application.mapper.ShippingMapper;
 import com.bazaarhub.backend.shipping.application.service.InternalShippingService;
 import com.bazaarhub.backend.shipping.application.service.InternalShippingServiceImpl;
 import com.bazaarhub.backend.shipping.domain.exception.IneligibleOrderForShipmentException;
-import com.bazaarhub.backend.shipping.domain.exception.InvalidShipmentOperationException;
 import com.bazaarhub.backend.shipping.domain.exception.ShipmentAlreadyExistsException;
 import com.bazaarhub.backend.shipping.domain.exception.UnauthorizedShipmentAccessException;
 import com.bazaarhub.backend.shipping.infrastructure.provider.InternalShippingProvider;

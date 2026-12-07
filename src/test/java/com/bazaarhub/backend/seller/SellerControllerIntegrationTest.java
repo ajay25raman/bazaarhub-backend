@@ -11,9 +11,7 @@ import com.bazaarhub.backend.identity.infrastructure.persistence.repository.Spri
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserRepository;
 import com.bazaarhub.backend.seller.application.dto.request.*;
 import com.bazaarhub.backend.seller.domain.model.DocumentVerificationStatus;
-import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import com.bazaarhub.backend.seller.domain.model.StoreStatus;
-import com.bazaarhub.backend.seller.infrastructure.persistence.entity.SellerEntity;
 import com.bazaarhub.backend.seller.infrastructure.persistence.entity.StoreEntity;
 import com.bazaarhub.backend.seller.infrastructure.persistence.repository.*;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:seller_controller_test;MODE=MariaDB;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SellerControllerIntegrationTest {
@@ -83,10 +81,8 @@ class SellerControllerIntegrationTest {
     private Long customerUserId;
 
     private String adminToken;
-    private Long adminUserId;
 
     private String secondCustomerToken;
-    private Long secondCustomerUserId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -101,13 +97,13 @@ class SellerControllerIntegrationTest {
         userRepository.deleteAll();
 
         // 1. Ensure basic roles exist
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Default customer role")
                         .build()));
 
-        RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
+        roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_SELLER")
                         .description("Seller role")
@@ -132,7 +128,6 @@ class SellerControllerIntegrationTest {
 
         // 3. Register & Login Customer Bob (second customer)
         secondCustomerToken = registerAndLogin("Bob Customer", "bob@customer.com", "+919876543211", "Password123!");
-        secondCustomerUserId = userRepository.findByEmail("bob@customer.com").orElseThrow().getId();
 
         // 4. Register & Login Admin
         registerAndLogin("Super Admin", "admin@bazaarhub.com", "+919876543299", "AdminPass123!");
@@ -141,7 +136,6 @@ class SellerControllerIntegrationTest {
         userRepository.save(adminUser);
 
         adminToken = login("admin@bazaarhub.com", "AdminPass123!");
-        adminUserId = adminUser.getId();
     }
 
     private String registerAndLogin(String name, String email, String phone, String password) throws Exception {
@@ -373,7 +367,7 @@ class SellerControllerIntegrationTest {
         // Admin attempts to approve their own seller application -> 422 Unprocessable Content / Bad Request
         mockMvc.perform(post("/api/v1/admin/sellers/" + adminSellerId + "/approve")
                         .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success", is(false)))
                 .andExpect(jsonPath("$.message", containsString("cannot approve their own")));
     }

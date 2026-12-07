@@ -9,7 +9,6 @@ import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVa
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.*;
 import com.bazaarhub.backend.identity.application.dto.LoginRequest;
 import com.bazaarhub.backend.identity.application.dto.RegisterRequest;
-import com.bazaarhub.backend.identity.domain.model.DeviceType;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.PermissionEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.RoleEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEntity;
@@ -22,7 +21,6 @@ import com.bazaarhub.backend.inventory.application.dto.request.StockReserveReque
 import com.bazaarhub.backend.inventory.infrastructure.persistence.entity.InventoryEntity;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryMovementRepository;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;
-import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataStockReservationRepository;
 import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import com.bazaarhub.backend.seller.infrastructure.persistence.entity.SellerEntity;
 import com.bazaarhub.backend.seller.infrastructure.persistence.repository.SpringDataSellerBankAccountRepository;
@@ -36,15 +34,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.MockMvcAutoConfiguration;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -52,7 +46,6 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -113,9 +106,6 @@ class InventoryIntegrationTest {
     @Autowired
     private SpringDataInventoryMovementRepository movementRepository;
 
-    @Autowired
-    private SpringDataStockReservationRepository reservationRepository;
-
     private String sellerToken;
     private String otherSellerToken;
     private String adminToken;
@@ -163,7 +153,7 @@ class InventoryIntegrationTest {
         PermissionEntity invAudit = permissionRepository.findByName("INVENTORY_AUDIT")
                 .orElseGet(() -> permissionRepository.save(PermissionEntity.builder().name("INVENTORY_AUDIT").description("Audit inventory").build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
 
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")

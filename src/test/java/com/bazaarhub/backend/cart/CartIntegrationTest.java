@@ -3,7 +3,6 @@ package com.bazaarhub.backend.cart;
 import com.bazaarhub.backend.cart.application.dto.request.AddToCartRequest;
 import com.bazaarhub.backend.cart.application.dto.request.UpdateCartItemQuantityRequest;
 import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartItemRepository;
-import com.bazaarhub.backend.cart.infrastructure.persistence.repository.SpringDataCartRepository;
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductApprovalStatus;
 import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
@@ -93,15 +92,10 @@ class CartIntegrationTest {
     private SpringDataInventoryRepository inventoryRepository;
 
     @Autowired
-    private SpringDataCartRepository cartRepository;
-
-    @Autowired
     private SpringDataCartItemRepository cartItemRepository;
 
     private String customer1Token;
     private String customer2Token;
-    private Long customer1Id;
-    private Long customer2Id;
 
     private ProductVariantEntity variant1SellerA;
     private ProductVariantEntity variant2SellerA;
@@ -156,10 +150,8 @@ class CartIntegrationTest {
 
         // 2. Register Customers
         customer1Token = registerAndLogin("alice@cart.com", "Password@123", "Alice Cart", "+919876500001");
-        customer1Id = userRepository.findByEmail("alice@cart.com").orElseThrow().getId();
 
         customer2Token = registerAndLogin("bob@cart.com", "Password@123", "Bob Cart", "+919876500002");
-        customer2Id = userRepository.findByEmail("bob@cart.com").orElseThrow().getId();
 
         // 3. Category
         CategoryEntity electronics = categoryRepository.save(CategoryEntity.builder()
@@ -520,7 +512,7 @@ class CartIntegrationTest {
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message", containsString("out of stock")));
     }
@@ -571,7 +563,7 @@ class CartIntegrationTest {
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message", containsString("exceeds available stock")));
     }
@@ -635,7 +627,7 @@ class CartIntegrationTest {
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false));
     }
 

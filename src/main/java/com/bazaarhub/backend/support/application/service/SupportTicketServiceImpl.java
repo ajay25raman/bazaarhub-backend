@@ -238,7 +238,6 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             }
         }
 
-        TicketStatus oldStatus = ticket.getStatus();
         ticket.setStatus(request.getStatus());
         ticket.setUpdatedBy(currentUser);
 

@@ -2,6 +2,7 @@ package com.bazaarhub.backend.catalog.infrastructure.persistence.repository;
 
 import com.bazaarhub.backend.catalog.domain.model.CatalogStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -10,18 +11,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface SpringDataCategoryRepository extends JpaRepository<CategoryEntity, Long>, JpaSpecificationExecutor<CategoryEntity> {
 
     @Override
     @EntityGraph(attributePaths = {"parent"})
-    Page<CategoryEntity> findAll(Specification<CategoryEntity> spec, Pageable pageable);
+    @NonNull Page<CategoryEntity> findAll(@NonNull Specification<CategoryEntity> spec, @NonNull Pageable pageable);
 
     Optional<CategoryEntity> findBySlug(String slug);
 

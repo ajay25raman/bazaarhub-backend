@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,7 +41,6 @@ class CustomerAddressServiceUnitTest {
     private CustomerAddressService addressService;
 
     private UserEntity mockUser;
-    private UserEntity otherUser;
     private AddressEntity mockAddress1;
     private AddressEntity mockAddress2;
 
@@ -54,13 +52,6 @@ class CustomerAddressServiceUnitTest {
                 .id(1L)
                 .fullName("Alice Johnson")
                 .email("alice@example.com")
-                .accountStatus(AccountStatus.ACTIVE)
-                .build();
-
-        otherUser = UserEntity.builder()
-                .id(2L)
-                .fullName("Bob Merchant")
-                .email("bob@example.com")
                 .accountStatus(AccountStatus.ACTIVE)
                 .build();
 

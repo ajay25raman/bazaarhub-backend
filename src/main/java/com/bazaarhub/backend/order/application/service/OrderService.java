@@ -20,7 +20,6 @@ import com.bazaarhub.backend.inventory.application.service.InventoryService;
 import com.bazaarhub.backend.inventory.application.service.StockReservationService;
 import com.bazaarhub.backend.inventory.domain.exception.InsufficientStockException;
 import com.bazaarhub.backend.inventory.domain.model.MovementType;
-import com.bazaarhub.backend.inventory.infrastructure.persistence.entity.InventoryEntity;
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;
 import com.bazaarhub.backend.order.application.dto.request.CancelOrderRequest;
 import com.bazaarhub.backend.order.application.dto.request.CreateOrderRequest;

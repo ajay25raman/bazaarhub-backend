@@ -57,7 +57,7 @@ public class ShipmentTrackingController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Shipment ID", example = "1") @PathVariable Long shipmentId) {
         boolean isAdmin = principal != null && principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = principal != null ? principal.getId() : null;
 
         TrackingHistoryResponse response = shipmentTrackingService.getTrackingHistory(userId, shipmentId, isAdmin);

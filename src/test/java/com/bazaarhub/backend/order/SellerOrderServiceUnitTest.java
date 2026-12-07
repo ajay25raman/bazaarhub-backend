@@ -7,7 +7,6 @@ import com.bazaarhub.backend.inventory.application.service.StockReservationServi
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataInventoryRepository;
 import com.bazaarhub.backend.order.application.dto.request.CancelOrderRequest;
 import com.bazaarhub.backend.order.application.dto.request.UpdateOrderStatusRequest;
-import com.bazaarhub.backend.order.application.dto.response.SellerOrderResponse;
 import com.bazaarhub.backend.order.application.service.OrderStatusTransitionService;
 import com.bazaarhub.backend.order.application.service.SellerOrderService;
 import com.bazaarhub.backend.order.domain.exception.InvalidOrderOperationException;
@@ -31,11 +30,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)

@@ -188,7 +188,7 @@ public class InventoryService {
     @Transactional
     public InventoryResponse updateSafetyStock(Long userId, Long variantId, SafetyStockUpdateRequest request) {
         SellerEntity seller = resolveApprovedSeller(userId);
-        ProductVariantEntity variant = getVariantAndValidateOwnership(variantId, seller);
+        getVariantAndValidateOwnership(variantId, seller);
 
         if (request.getSafetyStock() < 0) {
             throw new InvalidStockOperationException("Safety stock cannot be negative: " + request.getSafetyStock());

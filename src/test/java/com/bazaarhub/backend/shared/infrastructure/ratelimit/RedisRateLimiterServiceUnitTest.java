@@ -4,12 +4,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.HttpMethod;
 
 import java.time.Clock;
@@ -63,7 +64,7 @@ class RedisRateLimiterServiceUnitTest {
     @DisplayName("Redis allowed response returns allowed Result with remaining tokens")
     void testRedisAllowedResponse() {
         when(redisTemplate.execute(
-                any(DefaultRedisScript.class),
+                ArgumentMatchers.<RedisScript<List<Long>>>any(),
                 eq(List.of("bazaarhub:rate-limit:auth-login:192.168.1.1")),
                 eq("5"),
                 eq("60000"),
@@ -84,7 +85,7 @@ class RedisRateLimiterServiceUnitTest {
     @DisplayName("Redis denied response returns denied Result with retryAfter seconds")
     void testRedisDeniedResponse() {
         when(redisTemplate.execute(
-                any(DefaultRedisScript.class),
+                ArgumentMatchers.<RedisScript<List<Long>>>any(),
                 eq(List.of("bazaarhub:rate-limit:auth-login:192.168.1.1")),
                 any(), any(), any(), any()
         )).thenReturn(List.of(0L, 0L, 12L));
@@ -101,7 +102,7 @@ class RedisRateLimiterServiceUnitTest {
     @Test
     @DisplayName("Redis connection failure triggers FAIL_CLOSED with infrastructure error on auth routes")
     void testRedisConnectionFailureFailClosed() {
-        when(redisTemplate.execute(any(DefaultRedisScript.class), anyList(), any(), any(), any(), any()))
+        when(redisTemplate.execute(ArgumentMatchers.<RedisScript<List<Long>>>any(), anyList(), any(), any(), any(), any()))
                 .thenThrow(new RedisConnectionFailureException("Connection refused to srv-redis:6379"));
 
         RateLimitResult result = redisRateLimiter.tryAcquire("192.168.1.1", authLoginRule);
@@ -114,7 +115,7 @@ class RedisRateLimiterServiceUnitTest {
     @Test
     @DisplayName("Redis query timeout triggers FAIL_OPEN_WITH_LOCAL_FALLBACK on eligible public routes")
     void testRedisTimeoutTriggersLocalFallback() {
-        when(redisTemplate.execute(any(DefaultRedisScript.class), anyList(), any(), any(), any(), any()))
+        when(redisTemplate.execute(ArgumentMatchers.<RedisScript<List<Long>>>any(), anyList(), any(), any(), any(), any()))
                 .thenThrow(new QueryTimeoutException("Redis command timed out after 2000ms"));
 
         RateLimitResult result = redisRateLimiter.tryAcquire("192.168.1.1", searchRule);

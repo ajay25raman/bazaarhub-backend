@@ -1,6 +1,5 @@
 package com.bazaarhub.backend.delivery.infrastructure.adapter;
 
-import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserDeviceEntity;
 import com.bazaarhub.backend.identity.infrastructure.persistence.repository.SpringDataUserDeviceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

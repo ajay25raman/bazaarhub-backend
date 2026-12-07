@@ -26,7 +26,6 @@ import com.bazaarhub.backend.payment.infrastructure.gateway.model.RazorpayRefund
 import com.bazaarhub.backend.payment.infrastructure.persistence.entity.PaymentEntity;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentRepository;
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentTransactionRepository;
-import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataRefundRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -48,7 +47,6 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -93,9 +91,6 @@ class PaymentIntegrationTest {
     @Autowired
     private SpringDataPaymentTransactionRepository transactionRepository;
 
-    @Autowired
-    private SpringDataRefundRepository refundRepository;
-
     @MockitoBean
     private PaymentGateway paymentGateway;
 
@@ -104,7 +99,6 @@ class PaymentIntegrationTest {
     private String adminToken;
 
     private UserEntity customer1User;
-    private UserEntity customer2User;
     private UserEntity adminUser;
 
     private OrderEntity order1;
@@ -139,7 +133,7 @@ class PaymentIntegrationTest {
         PermissionEntity orderRead = ensurePermission("ORDER_READ", "Read order");
 
         // Roles
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
@@ -159,7 +153,6 @@ class PaymentIntegrationTest {
 
         // Register Customer 2
         customer2Token = registerAndLogin("bob@payment.com", "Password@123", "Bob Payment", "+919876520002");
-        customer2User = userRepository.findByEmail("bob@payment.com").orElseThrow();
 
         // Register Admin
         registerAndLogin("admin@payment.com", "Password@123", "Admin Chief", "+919876520003");

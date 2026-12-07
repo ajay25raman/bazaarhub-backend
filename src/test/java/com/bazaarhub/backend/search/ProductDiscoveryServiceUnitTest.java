@@ -8,7 +8,6 @@ import com.bazaarhub.backend.catalog.domain.model.ProductStatus;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.CategoryEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductEntity;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.entity.ProductVariantEntity;
-import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataCategoryRepository;
 import com.bazaarhub.backend.catalog.infrastructure.persistence.repository.SpringDataProductRepository;
 import com.bazaarhub.backend.search.application.dto.response.ProductSearchResultDto;
 import com.bazaarhub.backend.search.application.service.ProductDiscoveryService;
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -38,8 +38,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,16 +47,13 @@ class ProductDiscoveryServiceUnitTest {
     private SpringDataProductRepository productRepository;
 
     @Mock
-    private SpringDataCategoryRepository categoryRepository;
-
-    @Mock
     private ProductSearchService productSearchService;
 
     private ProductDiscoveryService productDiscoveryService;
 
     @BeforeEach
     void setUp() {
-        productDiscoveryService = new ProductDiscoveryService(productRepository, categoryRepository, productSearchService);
+        productDiscoveryService = new ProductDiscoveryService(productRepository, productSearchService);
     }
 
     @Test
@@ -67,7 +62,7 @@ class ProductDiscoveryServiceUnitTest {
         ProductEntity product = createSampleProduct(1L, "Featured Gadget");
         Page<ProductEntity> page = new PageImpl<>(List.of(product));
 
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class))).thenReturn(page);
         when(productSearchService.resolveInStockProductIds(any())).thenReturn(Set.of(1L));
 
         Page<ProductSearchResultDto> result = productDiscoveryService.getFeaturedProducts(PageRequest.of(0, 10));
@@ -84,7 +79,7 @@ class ProductDiscoveryServiceUnitTest {
         ProductEntity product = createSampleProduct(2L, "New Arrival Device");
         Page<ProductEntity> page = new PageImpl<>(List.of(product));
 
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class))).thenReturn(page);
         when(productSearchService.resolveInStockProductIds(any())).thenReturn(Collections.emptySet());
 
         Page<ProductSearchResultDto> result = productDiscoveryService.getNewArrivals(PageRequest.of(0, 10));
@@ -104,7 +99,7 @@ class ProductDiscoveryServiceUnitTest {
         when(productRepository.findByIdAndStatusAndApprovalStatus(10L, ProductStatus.ACTIVE, ProductApprovalStatus.APPROVED))
                 .thenReturn(Optional.of(targetProduct));
 
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(relatedProduct)));
         when(productSearchService.resolveInStockProductIds(any())).thenReturn(Set.of(11L));
 
@@ -131,7 +126,7 @@ class ProductDiscoveryServiceUnitTest {
         ProductEntity product = createSampleProduct(20L, "Java 21 In Action");
 
         when(productSearchService.getActiveCategoryHierarchyIds(5L)).thenReturn(Set.of(5L));
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(productRepository.findAll(ArgumentMatchers.<Specification<ProductEntity>>any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(product)));
         when(productSearchService.resolveInStockProductIds(any())).thenReturn(Set.of(20L));
 

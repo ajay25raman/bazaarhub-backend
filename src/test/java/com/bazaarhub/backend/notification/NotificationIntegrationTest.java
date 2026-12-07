@@ -15,9 +15,7 @@ import com.bazaarhub.backend.notification.domain.model.NotificationChannel;
 import com.bazaarhub.backend.notification.domain.model.NotificationType;
 import com.bazaarhub.backend.notification.domain.model.TemplateStatus;
 import com.bazaarhub.backend.notification.infrastructure.persistence.entity.NotificationEntity;
-import com.bazaarhub.backend.notification.infrastructure.persistence.entity.NotificationTemplateEntity;
 import com.bazaarhub.backend.notification.infrastructure.persistence.repository.SpringDataNotificationRepository;
-import com.bazaarhub.backend.notification.infrastructure.persistence.repository.SpringDataNotificationTemplateRepository;
 import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import com.bazaarhub.backend.seller.domain.model.StoreStatus;
 import com.bazaarhub.backend.seller.infrastructure.persistence.entity.SellerEntity;
@@ -41,8 +39,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -76,16 +72,12 @@ class NotificationIntegrationTest {
     @Autowired
     private SpringDataNotificationRepository notificationRepository;
 
-    @Autowired
-    private SpringDataNotificationTemplateRepository templateRepository;
-
     private String customerToken;
     private String secondCustomerToken;
     private String sellerToken;
     private String adminToken;
 
     private UserEntity customerUser;
-    private UserEntity secondCustomerUser;
     private UserEntity sellerUser;
     private UserEntity adminUser;
 
@@ -93,7 +85,7 @@ class NotificationIntegrationTest {
     void setUp() throws Exception {
         cleanDatabase();
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_SELLER").description("Seller").build()));
@@ -106,7 +98,6 @@ class NotificationIntegrationTest {
 
         // 2. Customer 2
         secondCustomerToken = registerAndLogin("notif.customer2@bazaarhub.com", "Password@123", "Customer Two", "+919876542002");
-        secondCustomerUser = userRepository.findByEmail("notif.customer2@bazaarhub.com").orElseThrow();
 
         // 3. Seller
         registerAndLogin("notif.seller@bazaarhub.com", "Password@123", "Merchant Suresh", "+919876542003");

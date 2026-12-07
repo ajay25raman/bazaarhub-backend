@@ -31,7 +31,6 @@ import com.bazaarhub.backend.review.application.dto.request.CreateReviewRequest;
 import com.bazaarhub.backend.review.application.dto.request.ModerateReviewRequest;
 import com.bazaarhub.backend.review.application.dto.request.UpdateReviewRequest;
 import com.bazaarhub.backend.review.domain.model.ReviewStatus;
-import com.bazaarhub.backend.review.infrastructure.persistence.repository.SpringDataProductReviewRepository;
 import com.bazaarhub.backend.seller.domain.model.SellerApprovalStatus;
 import com.bazaarhub.backend.seller.domain.model.StoreStatus;
 import com.bazaarhub.backend.seller.infrastructure.persistence.entity.SellerEntity;
@@ -58,7 +57,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -113,16 +111,12 @@ class ProductReviewIntegrationTest {
     @Autowired
     private SpringDataOrderItemRepository orderItemRepository;
 
-    @Autowired
-    private SpringDataProductReviewRepository reviewRepository;
-
     private String customerToken;
     private String secondCustomerToken;
     private String sellerToken;
     private String adminToken;
 
     private UserEntity customerUser;
-    private UserEntity secondCustomerUser;
     private UserEntity sellerUser;
     private UserEntity adminUser;
 
@@ -134,7 +128,7 @@ class ProductReviewIntegrationTest {
         cleanDatabase();
 
         // 1. Ensure Roles
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_CUSTOMER").description("Customer").build()));
         RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder().name("ROLE_SELLER").description("Seller").build()));
@@ -147,7 +141,6 @@ class ProductReviewIntegrationTest {
 
         // 3. Register Second Customer (Ineligible - no orders)
         secondCustomerToken = registerAndLogin("review.customer2@bazaarhub.com", "Password@123", "Customer Bob", "+919876541002");
-        secondCustomerUser = userRepository.findByEmail("review.customer2@bazaarhub.com").orElseThrow();
 
         // 4. Register Seller
         registerAndLogin("review.seller@bazaarhub.com", "Password@123", "Merchant Suresh", "+919876541003");

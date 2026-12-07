@@ -129,6 +129,10 @@ public class AuthService {
             throw resolveDuplicateRegistrationException(ex, normalizedEmail, normalizedPhone);
         }
 
+        if (savedUser == null) {
+            throw new IllegalStateException("User persistence transaction returned null");
+        }
+
         log.info("[REGISTRATION] Successfully registered new user ID: {}, email: '{}'", savedUser.getId(), savedUser.getEmail());
 
         return mapToProfileResponse(savedUser);
@@ -138,7 +142,8 @@ public class AuthService {
         String identifier = request.getIdentifier().trim();
         String normalizedIdentifier = identifier.contains("@") ? identifier.toLowerCase() : identifier;
 
-        UserEntity user = readTx.execute(status -> lookupUserForLogin(normalizedIdentifier))
+        Optional<UserEntity> userOpt = readTx.execute(status -> lookupUserForLogin(normalizedIdentifier));
+        UserEntity user = (userOpt != null ? userOpt : Optional.<UserEntity>empty())
                 .orElseThrow(() -> {
                     log.warn("[LOGIN FAILED] Account not found for identifier: '{}'", maskIdentifier(identifier));
                     return new InvalidCredentialsException("Invalid email/phone or password");
@@ -287,7 +292,10 @@ public class AuthService {
     private UserAlreadyExistsException resolveDuplicateRegistrationException(DataIntegrityViolationException ex,
                                                                              String normalizedEmail,
                                                                              String normalizedPhone) {
-        String message = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+        String message = ex.getMostSpecificCause().getMessage();
+        if (message == null) {
+            message = ex.getMessage();
+        }
         if (message != null) {
             String lower = message.toLowerCase();
             if (lower.contains("phone")) {

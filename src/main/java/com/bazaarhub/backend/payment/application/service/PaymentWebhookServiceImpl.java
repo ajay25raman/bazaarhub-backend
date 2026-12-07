@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,12 +39,28 @@ public class PaymentWebhookServiceImpl implements PaymentWebhookService {
 
     private final PaymentGateway paymentGateway;
     private final SpringDataPaymentRepository paymentRepository;
-    private final SpringDataPaymentTransactionRepository transactionRepository;
     private final SpringDataRefundRepository refundRepository;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataSellerOrderRepository sellerOrderRepository;
     private final OrderStatusTransitionService orderStatusTransitionService;
     private final ObjectMapper objectMapper;
+
+    @Autowired
+    public PaymentWebhookServiceImpl(PaymentGateway paymentGateway,
+                                     SpringDataPaymentRepository paymentRepository,
+                                     SpringDataRefundRepository refundRepository,
+                                     SpringDataOrderRepository orderRepository,
+                                     SpringDataSellerOrderRepository sellerOrderRepository,
+                                     OrderStatusTransitionService orderStatusTransitionService,
+                                     ObjectMapper objectMapper) {
+        this.paymentGateway = paymentGateway;
+        this.paymentRepository = paymentRepository;
+        this.refundRepository = refundRepository;
+        this.orderRepository = orderRepository;
+        this.sellerOrderRepository = sellerOrderRepository;
+        this.orderStatusTransitionService = orderStatusTransitionService;
+        this.objectMapper = objectMapper;
+    }
 
     public PaymentWebhookServiceImpl(PaymentGateway paymentGateway,
                                      SpringDataPaymentRepository paymentRepository,
@@ -53,14 +70,8 @@ public class PaymentWebhookServiceImpl implements PaymentWebhookService {
                                      SpringDataSellerOrderRepository sellerOrderRepository,
                                      OrderStatusTransitionService orderStatusTransitionService,
                                      ObjectMapper objectMapper) {
-        this.paymentGateway = paymentGateway;
-        this.paymentRepository = paymentRepository;
-        this.transactionRepository = transactionRepository;
-        this.refundRepository = refundRepository;
-        this.orderRepository = orderRepository;
-        this.sellerOrderRepository = sellerOrderRepository;
-        this.orderStatusTransitionService = orderStatusTransitionService;
-        this.objectMapper = objectMapper;
+        this(paymentGateway, paymentRepository, refundRepository, orderRepository,
+                sellerOrderRepository, orderStatusTransitionService, objectMapper);
     }
 
     @Override
@@ -82,7 +93,7 @@ public class PaymentWebhookServiceImpl implements PaymentWebhookService {
             return switch (event) {
                 case "payment.captured" -> handlePaymentCaptured(root, rawPayload, event);
                 case "payment.failed" -> handlePaymentFailed(root, rawPayload, event);
-                case "refund.processed" -> handleRefundProcessed(root, rawPayload, event);
+                case "refund.processed" -> handleRefundProcessed(root, event);
                 default -> {
                     log.info("[RAZORPAY WEBHOOK UNHANDLED] Event {} acknowledged with no-op", event);
                     yield WebhookProcessingResult.builder()
@@ -241,7 +252,7 @@ public class PaymentWebhookServiceImpl implements PaymentWebhookService {
                 .build();
     }
 
-    private WebhookProcessingResult handleRefundProcessed(JsonNode root, String rawPayload, String event) {
+    private WebhookProcessingResult handleRefundProcessed(JsonNode root, String event) {
         JsonNode entity = root.path("payload").path("refund").path("entity");
         String gatewayRefundId = entity.path("id").asText();
 

@@ -151,7 +151,8 @@ public class GroqAiClient implements AiClient {
 
             if (status.value() == 429) {
                 Long retryAfterSeconds = null;
-                String retryHeader = ex.getResponseHeaders() != null ? ex.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER) : null;
+                HttpHeaders responseHeaders = ex.getResponseHeaders();
+                String retryHeader = responseHeaders != null ? responseHeaders.getFirst(HttpHeaders.RETRY_AFTER) : null;
                 if (retryHeader != null) {
                     try {
                         retryAfterSeconds = Long.parseLong(retryHeader.trim());

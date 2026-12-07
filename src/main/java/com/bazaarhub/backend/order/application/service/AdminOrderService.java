@@ -19,7 +19,6 @@ import com.bazaarhub.backend.order.domain.model.OrderStatus;
 import com.bazaarhub.backend.order.domain.model.SellerOrderStatus;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderEntity;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderItemEntity;
-import com.bazaarhub.backend.order.infrastructure.persistence.entity.OrderStatusHistoryEntity;
 import com.bazaarhub.backend.order.infrastructure.persistence.entity.SellerOrderEntity;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderItemRepository;
 import com.bazaarhub.backend.order.infrastructure.persistence.repository.SpringDataOrderRepository;

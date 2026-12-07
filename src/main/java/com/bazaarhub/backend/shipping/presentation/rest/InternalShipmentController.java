@@ -1,7 +1,6 @@
 package com.bazaarhub.backend.shipping.presentation.rest;
 
 import com.bazaarhub.backend.bootstrap.config.OpenApiConfig;
-import com.bazaarhub.backend.delivery.domain.model.ShipmentStatus;
 import com.bazaarhub.backend.identity.infrastructure.security.UserPrincipal;
 import com.bazaarhub.backend.shared.presentation.rest.response.ApiResponse;
 import com.bazaarhub.backend.shipping.application.dto.request.CreateInternalShipmentRequest;
@@ -59,7 +58,7 @@ public class InternalShipmentController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody CreateInternalShipmentRequest request) {
         boolean isAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         InternalShipmentResponse response = internalShippingService.createShipment(principal.getId(), request, isAdmin);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Shipment created successfully", response));
@@ -79,7 +78,7 @@ public class InternalShipmentController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Shipment ID", example = "1") @PathVariable Long shipmentId) {
         boolean isAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         InternalShipmentResponse response = internalShippingService.getShipmentById(principal.getId(), shipmentId, isAdmin);
         return ResponseEntity.ok(ApiResponse.ok("Shipment details retrieved successfully", response));
     }
@@ -98,7 +97,7 @@ public class InternalShipmentController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Customer order ID", example = "1") @PathVariable Long orderId) {
         boolean isAdmin = principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         List<InternalShipmentResponse> response = internalShippingService.getShipmentsByOrderId(principal.getId(), orderId, isAdmin);
         return ResponseEntity.ok(ApiResponse.ok("Order shipments retrieved successfully", response));
     }

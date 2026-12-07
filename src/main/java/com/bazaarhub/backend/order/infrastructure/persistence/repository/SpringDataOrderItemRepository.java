@@ -5,13 +5,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
-@Repository
 public interface SpringDataOrderItemRepository extends JpaRepository<OrderItemEntity, Long> {
 
     List<OrderItemEntity> findBySellerOrderId(Long sellerOrderId);
@@ -22,10 +20,10 @@ public interface SpringDataOrderItemRepository extends JpaRepository<OrderItemEn
     List<Object[]> sumQuantityByOrderIdInGroupByOrderId(@Param("orderIds") Collection<Long> orderIds);
 
     @Query("""
-        SELECT COUNT(oi) > 0 
-        FROM OrderItemEntity oi 
-        WHERE oi.product.id = :productId 
-          AND oi.sellerOrder.order.user.id = :customerId 
+        SELECT COUNT(oi) > 0
+        FROM OrderItemEntity oi
+        WHERE oi.product.id = :productId
+          AND oi.sellerOrder.order.user.id = :customerId
           AND oi.sellerOrder.status = com.bazaarhub.backend.order.domain.model.SellerOrderStatus.DELIVERED
     """)
     boolean hasCustomerPurchasedAndReceivedProduct(

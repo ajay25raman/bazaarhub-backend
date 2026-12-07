@@ -20,6 +20,7 @@ import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.Spr
 import com.bazaarhub.backend.inventory.infrastructure.persistence.repository.SpringDataStockReservationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -39,20 +40,26 @@ public class StockReservationService {
 
     private final SpringDataStockReservationRepository reservationRepository;
     private final SpringDataInventoryRepository inventoryRepository;
-    private final SpringDataProductVariantRepository variantRepository;
     private final SpringDataUserRepository userRepository;
     private final InventoryService inventoryService;
+
+    @Autowired
+    public StockReservationService(SpringDataStockReservationRepository reservationRepository,
+                                   SpringDataInventoryRepository inventoryRepository,
+                                   SpringDataUserRepository userRepository,
+                                   InventoryService inventoryService) {
+        this.reservationRepository = reservationRepository;
+        this.inventoryRepository = inventoryRepository;
+        this.userRepository = userRepository;
+        this.inventoryService = inventoryService;
+    }
 
     public StockReservationService(SpringDataStockReservationRepository reservationRepository,
                                    SpringDataInventoryRepository inventoryRepository,
                                    SpringDataProductVariantRepository variantRepository,
                                    SpringDataUserRepository userRepository,
                                    InventoryService inventoryService) {
-        this.reservationRepository = reservationRepository;
-        this.inventoryRepository = inventoryRepository;
-        this.variantRepository = variantRepository;
-        this.userRepository = userRepository;
-        this.inventoryService = inventoryService;
+        this(reservationRepository, inventoryRepository, userRepository, inventoryService);
     }
 
     /**

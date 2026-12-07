@@ -5,6 +5,7 @@ import com.bazaarhub.backend.identity.infrastructure.persistence.entity.UserEnti
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -75,7 +76,7 @@ public class UserPrincipal implements UserDetails {
     }
 
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
+    public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
     }
 
@@ -85,8 +86,11 @@ public class UserPrincipal implements UserDetails {
     }
 
     @Override
-    public String getUsername() {
-        return email != null ? email : phone;
+    public @NonNull String getUsername() {
+        if (email != null) {
+            return email;
+        }
+        return phone != null ? phone : "";
     }
 
     @Override

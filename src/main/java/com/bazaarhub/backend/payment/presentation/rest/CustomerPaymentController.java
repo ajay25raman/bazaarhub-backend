@@ -106,7 +106,7 @@ public class CustomerPaymentController {
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentById(
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long paymentId) {
-        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         PaymentResponse response = paymentService.getPaymentById(paymentId, principal.getId(), isAdmin);
         return ResponseEntity.ok(ApiResponse.ok("Payment details retrieved successfully", response));
     }
@@ -121,7 +121,7 @@ public class CustomerPaymentController {
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentByOrderId(
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long orderId) {
-        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         PaymentResponse response = paymentService.getPaymentByOrderId(orderId, principal.getId(), isAdmin);
         return ResponseEntity.ok(ApiResponse.ok("Payment details retrieved successfully", response));
     }
@@ -148,7 +148,7 @@ public class CustomerPaymentController {
     public ResponseEntity<ApiResponse<List<RefundResponse>>> getRefundsForPayment(
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long paymentId) {
-        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         List<RefundResponse> response = refundService.getRefundsForPayment(paymentId, principal.getId(), isAdmin);
         return ResponseEntity.ok(ApiResponse.ok("Refunds retrieved successfully", response));
     }

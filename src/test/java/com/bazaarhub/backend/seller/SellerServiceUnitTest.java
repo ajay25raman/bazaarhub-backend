@@ -19,9 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
 import java.util.*;
@@ -61,7 +58,7 @@ class SellerServiceUnitTest {
         encryptionService = new AesGcmEncryptionService("TestEncryptionSecretKeyForAes256Gcm32B!");
 
         onboardingService = new SellerOnboardingService(
-                sellerRepository, userRepository, storeRepository, documentRepository, bankAccountRepository
+                sellerRepository, userRepository, documentRepository, bankAccountRepository
         );
 
         storeService = new StoreService(sellerRepository, storeRepository);

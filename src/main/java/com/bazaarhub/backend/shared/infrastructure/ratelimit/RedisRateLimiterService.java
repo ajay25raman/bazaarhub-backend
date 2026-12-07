@@ -61,7 +61,7 @@ public class RedisRateLimiterService implements RateLimiterService {
 
     private final StringRedisTemplate redisTemplate;
     private final InMemoryRateLimiterService localFallbackLimiter;
-    private final DefaultRedisScript<List> redisScript;
+    private final DefaultRedisScript<List<?>> redisScript;
     private final Clock clock;
 
     public RedisRateLimiterService(StringRedisTemplate redisTemplate,
@@ -76,9 +76,11 @@ public class RedisRateLimiterService implements RateLimiterService {
         this.localFallbackLimiter = localFallbackLimiter;
         this.clock = clock;
 
-        DefaultRedisScript<List> script = new DefaultRedisScript<>();
+        DefaultRedisScript<List<?>> script = new DefaultRedisScript<>();
         script.setScriptText(LUA_TOKEN_BUCKET_SCRIPT);
-        script.setResultType(List.class);
+        @SuppressWarnings("unchecked")
+        Class<List<?>> resultType = (Class<List<?>>) (Class<?>) List.class;
+        script.setResultType(resultType);
         this.redisScript = script;
     }
 
@@ -100,10 +102,13 @@ public class RedisRateLimiterService implements RateLimiterService {
                     String.valueOf(ttlSec)
             );
 
-            if (rawResult != null && rawResult.size() >= 3) {
-                long allowedCode = ((Number) rawResult.get(0)).longValue();
-                long remaining = ((Number) rawResult.get(1)).longValue();
-                long retryAfter = ((Number) rawResult.get(2)).longValue();
+            if (rawResult != null && rawResult.size() >= 3
+                    && rawResult.get(0) instanceof Number allowedNumber
+                    && rawResult.get(1) instanceof Number remainingNumber
+                    && rawResult.get(2) instanceof Number retryAfterNumber) {
+                long allowedCode = allowedNumber.longValue();
+                long remaining = remainingNumber.longValue();
+                long retryAfter = retryAfterNumber.longValue();
 
                 if (allowedCode == 1) {
                     return RateLimitResult.allowed(remaining);

@@ -88,7 +88,6 @@ class AdminSellerControllerIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     private String adminToken;
-    private Long adminUserId;
 
     private String customerToken;
 
@@ -138,13 +137,13 @@ class AdminSellerControllerIntegrationTest {
                         .description("Manage sellers")
                         .build()));
 
-        RoleEntity customerRole = roleRepository.findByName("ROLE_CUSTOMER")
+        roleRepository.findByName("ROLE_CUSTOMER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_CUSTOMER")
                         .description("Customer")
                         .build()));
 
-        RoleEntity sellerRole = roleRepository.findByName("ROLE_SELLER")
+        roleRepository.findByName("ROLE_SELLER")
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
                         .name("ROLE_SELLER")
                         .description("Seller")
@@ -163,7 +162,6 @@ class AdminSellerControllerIntegrationTest {
         adminUser.getRoles().add(adminRole);
         userRepository.save(adminUser);
         adminToken = login("admin.sellers@bazaarhub.com", "AdminPass123!");
-        adminUserId = adminUser.getId();
 
         // 3. Register Customer
         customerToken = registerAndLogin("Regular Customer", "customer.sellers@bazaarhub.com", "+919200000002", "CustomerPass123!");
@@ -349,7 +347,7 @@ class AdminSellerControllerIntegrationTest {
     void approveSeller_selfApprovalForbidden() throws Exception {
         mockMvc.perform(post("/api/v1/admin/sellers/{sellerId}/approve", adminAsSellerId)
                         .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false));
     }
 
@@ -381,7 +379,7 @@ class AdminSellerControllerIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.success").value(false));
     }
 

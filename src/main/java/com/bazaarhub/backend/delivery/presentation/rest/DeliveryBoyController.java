@@ -29,7 +29,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
-import java.util.Map;
 
 /**
  * REST controller exposing endpoints for Delivery Partners:
@@ -309,7 +308,7 @@ public class DeliveryBoyController {
             @Parameter(hidden = true) @AuthenticationPrincipal UserPrincipal principal,
             @Parameter(description = "Shipment ID", example = "1") @PathVariable Long shipmentId) {
         boolean isAdmin = principal != null && principal.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a != null && "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = principal != null ? principal.getId() : null;
 
         RouteEstimateResponse response = deliveryTrackingService.getRouteEstimate(userId, shipmentId, isAdmin);

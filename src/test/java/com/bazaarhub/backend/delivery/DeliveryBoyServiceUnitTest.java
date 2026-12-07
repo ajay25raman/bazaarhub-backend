@@ -8,7 +8,6 @@ import com.bazaarhub.backend.delivery.application.dto.response.DeliveryBoyRespon
 import com.bazaarhub.backend.delivery.application.mapper.DeliveryMapper;
 import com.bazaarhub.backend.delivery.application.service.DeliveryBoyServiceImpl;
 import com.bazaarhub.backend.delivery.domain.exception.DeliveryBoyAlreadyExistsException;
-import com.bazaarhub.backend.delivery.domain.exception.DeliveryBoyNotFoundException;
 import com.bazaarhub.backend.delivery.domain.exception.InvalidDeliveryOperationException;
 import com.bazaarhub.backend.delivery.domain.model.DeliveryBoyAvailabilityStatus;
 import com.bazaarhub.backend.delivery.domain.model.DeliveryBoyVerificationStatus;

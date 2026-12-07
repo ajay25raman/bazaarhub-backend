@@ -36,6 +36,7 @@ import com.bazaarhub.backend.payment.infrastructure.persistence.repository.Sprin
 import com.bazaarhub.backend.payment.infrastructure.persistence.repository.SpringDataPaymentTransactionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -55,7 +56,6 @@ public class PaymentServiceImpl implements PaymentService {
     private static final Logger log = LoggerFactory.getLogger(PaymentServiceImpl.class);
 
     private final SpringDataPaymentRepository paymentRepository;
-    private final SpringDataPaymentTransactionRepository transactionRepository;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataSellerOrderRepository sellerOrderRepository;
     private final SpringDataUserRepository userRepository;
@@ -64,6 +64,27 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentMapper paymentMapper;
     private final RazorpayProperties razorpayProperties;
     private final CodProperties codProperties;
+
+    @Autowired
+    public PaymentServiceImpl(SpringDataPaymentRepository paymentRepository,
+                              SpringDataOrderRepository orderRepository,
+                              SpringDataSellerOrderRepository sellerOrderRepository,
+                              SpringDataUserRepository userRepository,
+                              OrderStatusTransitionService orderStatusTransitionService,
+                              PaymentGateway paymentGateway,
+                              PaymentMapper paymentMapper,
+                              RazorpayProperties razorpayProperties,
+                              CodProperties codProperties) {
+        this.paymentRepository = paymentRepository;
+        this.orderRepository = orderRepository;
+        this.sellerOrderRepository = sellerOrderRepository;
+        this.userRepository = userRepository;
+        this.orderStatusTransitionService = orderStatusTransitionService;
+        this.paymentGateway = paymentGateway;
+        this.paymentMapper = paymentMapper;
+        this.razorpayProperties = razorpayProperties;
+        this.codProperties = codProperties;
+    }
 
     public PaymentServiceImpl(SpringDataPaymentRepository paymentRepository,
                               SpringDataPaymentTransactionRepository transactionRepository,
@@ -75,16 +96,8 @@ public class PaymentServiceImpl implements PaymentService {
                               PaymentMapper paymentMapper,
                               RazorpayProperties razorpayProperties,
                               CodProperties codProperties) {
-        this.paymentRepository = paymentRepository;
-        this.transactionRepository = transactionRepository;
-        this.orderRepository = orderRepository;
-        this.sellerOrderRepository = sellerOrderRepository;
-        this.userRepository = userRepository;
-        this.orderStatusTransitionService = orderStatusTransitionService;
-        this.paymentGateway = paymentGateway;
-        this.paymentMapper = paymentMapper;
-        this.razorpayProperties = razorpayProperties;
-        this.codProperties = codProperties;
+        this(paymentRepository, orderRepository, sellerOrderRepository, userRepository,
+                orderStatusTransitionService, paymentGateway, paymentMapper, razorpayProperties, codProperties);
     }
 
     @Override

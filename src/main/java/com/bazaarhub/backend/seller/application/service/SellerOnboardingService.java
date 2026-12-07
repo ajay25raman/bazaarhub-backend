@@ -20,6 +20,7 @@ import com.bazaarhub.backend.seller.infrastructure.persistence.repository.Spring
 import com.bazaarhub.backend.shared.domain.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,20 +31,26 @@ public class SellerOnboardingService {
 
     private final SpringDataSellerRepository sellerRepository;
     private final SpringDataUserRepository userRepository;
-    private final SpringDataStoreRepository storeRepository;
     private final SpringDataSellerDocumentRepository documentRepository;
     private final SpringDataSellerBankAccountRepository bankAccountRepository;
+
+    @Autowired
+    public SellerOnboardingService(SpringDataSellerRepository sellerRepository,
+                                   SpringDataUserRepository userRepository,
+                                   SpringDataSellerDocumentRepository documentRepository,
+                                   SpringDataSellerBankAccountRepository bankAccountRepository) {
+        this.sellerRepository = sellerRepository;
+        this.userRepository = userRepository;
+        this.documentRepository = documentRepository;
+        this.bankAccountRepository = bankAccountRepository;
+    }
 
     public SellerOnboardingService(SpringDataSellerRepository sellerRepository,
                                    SpringDataUserRepository userRepository,
                                    SpringDataStoreRepository storeRepository,
                                    SpringDataSellerDocumentRepository documentRepository,
                                    SpringDataSellerBankAccountRepository bankAccountRepository) {
-        this.sellerRepository = sellerRepository;
-        this.userRepository = userRepository;
-        this.storeRepository = storeRepository;
-        this.documentRepository = documentRepository;
-        this.bankAccountRepository = bankAccountRepository;
+        this(sellerRepository, userRepository, documentRepository, bankAccountRepository);
     }
 
     @Transactional

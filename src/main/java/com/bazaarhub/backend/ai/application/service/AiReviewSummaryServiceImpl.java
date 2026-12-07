@@ -126,7 +126,7 @@ public class AiReviewSummaryServiceImpl implements AiReviewSummaryService {
 
             String summaryText = node.path("summaryText").asText("");
             if (summaryText.isBlank()) {
-                summaryText = generateHeuristicSummary(reviews.size(), averageRating, positiveCount, negativeCount);
+                summaryText = generateHeuristicSummary(reviews.size(), averageRating, positiveCount);
             }
 
             String consensus = node.path("consensus").asText(generalConsensus);
@@ -157,7 +157,7 @@ public class AiReviewSummaryServiceImpl implements AiReviewSummaryService {
                 ? List.of("Minor expectations variance noted by some purchasers")
                 : List.of();
         List<String> complaints = List.of();
-        String summary = generateHeuristicSummary(count, avgRating, pos, neg);
+        String summary = generateHeuristicSummary(count, avgRating, pos);
 
         return AiReviewSummaryResponse.builder()
                 .productId(productId)
@@ -171,7 +171,7 @@ public class AiReviewSummaryServiceImpl implements AiReviewSummaryService {
                 .build();
     }
 
-    private String generateHeuristicSummary(int total, double avg, int pos, int neg) {
+    private String generateHeuristicSummary(int total, double avg, int pos) {
         return String.format("Based on %d verified customer reviews, the product maintains a %s★ average rating. %d buyers rated it positively (4-5 stars), highlighting reliable performance.",
                 total, avg, pos);
     }
